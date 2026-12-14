@@ -732,6 +732,181 @@
             flex-wrap: wrap;
             margin-top: 8px;
         }
+        .foto-viewer-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .foto-zoom-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 8px;
+            padding: 3px 6px;
+        }
+        .foto-zoom-btn {
+            background: transparent;
+            color: #f8fafc;
+            border: none;
+            border-radius: 6px;
+            width: 28px;
+            height: 28px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.15s;
+        }
+        .foto-zoom-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.16);
+        }
+        .foto-zoom-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .foto-zoom-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            min-width: 44px;
+            text-align: center;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+        .foto-zoom-label:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .foto-viewer-stage {
+            touch-action: none;
+            user-select: none;
+        }
+        .foto-viewer-stage img {
+            transform-origin: center center;
+            transition: transform 0.12s ease-out;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+        .foto-viewer-stage img.dragging {
+            transition: none;
+        }
+        /* Modal de Recorte (Crop) de Foto */
+        .crop-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.88);
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            z-index: 1700;
+        }
+        .crop-overlay.active { display: flex; }
+        .crop-dialog {
+            background: #ffffff;
+            color: var(--text);
+            border-radius: 14px;
+            width: 100%;
+            max-width: 780px;
+            max-height: 92vh;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+        .crop-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .crop-aspect-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .crop-aspect-btn {
+            padding: 5px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .crop-aspect-btn.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .crop-stage {
+            position: relative;
+            background: #0f172a;
+            border-radius: 10px;
+            height: 54vh;
+            min-height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            user-select: none;
+            touch-action: none;
+        }
+        .crop-img-wrap {
+            position: relative;
+            display: inline-block;
+            line-height: 0;
+        }
+        .crop-img-wrap img {
+            max-width: 100%;
+            max-height: 52vh;
+            display: block;
+            user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
+        }
+        .crop-box {
+            position: absolute;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.62);
+            cursor: move;
+            box-sizing: border-box;
+        }
+        .crop-box::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.28) 1px, transparent 1px);
+            background-size: 33.333% 33.333%;
+            pointer-events: none;
+        }
+        .crop-handle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #3b82f6;
+            border: 2px solid #fff;
+            border-radius: 3px;
+            z-index: 3;
+        }
+        .crop-handle.nw { top: -7px; left: -7px; cursor: nwse-resize; }
+        .crop-handle.ne { top: -7px; right: -7px; cursor: nesw-resize; }
+        .crop-handle.sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
+        .crop-handle.se { bottom: -7px; right: -7px; cursor: nwse-resize; }
+        .crop-handle.n  { top: -7px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+        .crop-handle.s  { bottom: -7px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+        .crop-handle.w  { left: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+        .crop-handle.e  { right: -7px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
         /* Etiqueta de Prateleira Horizontal: 25,5 cm x 12 cm (255mm x 120mm) */
         .etq-prateleira {
             width: 255mm;
@@ -1476,14 +1651,66 @@
                 <div class="foto-viewer-titulo" id="tituloVisualizadorFotos">Visualização de Fotos</div>
                 <div class="foto-viewer-sub" id="subtituloVisualizadorFotos">Foto 1 de 1</div>
             </div>
-            <button type="button" class="foto-viewer-close" onclick="fecharVisualizadorFotos()" title="Fechar (Esc)">&times;</button>
+            <div class="foto-viewer-actions">
+                <div class="foto-zoom-controls" title="Use a roda do mouse, clique na foto ou os botões para dar zoom">
+                    <button type="button" class="foto-zoom-btn" id="btnZoomOut" onclick="alterarZoomVisualizador(-0.5)" title="Diminuir zoom (-)">−</button>
+                    <span class="foto-zoom-label" id="labelZoomVisualizador" onclick="resetarZoomVisualizador()" title="Clique para voltar a 100% (0)">100%</span>
+                    <button type="button" class="foto-zoom-btn" id="btnZoomIn" onclick="alterarZoomVisualizador(0.5)" title="Aumentar zoom (+)">+</button>
+                    <button type="button" class="foto-zoom-btn" id="btnZoomReset" onclick="resetarZoomVisualizador()" title="Resetar zoom (100%)" style="font-size:0.85rem;">↺</button>
+                </div>
+                <button type="button" class="foto-viewer-close" onclick="fecharVisualizadorFotos()" title="Fechar (Esc)">&times;</button>
+            </div>
         </div>
-        <div class="foto-viewer-stage">
+        <div class="foto-viewer-stage" id="palcoVisualizadorFotos">
             <button type="button" class="foto-viewer-nav prev" id="btnFotoAnterior" onclick="navegarVisualizadorFotos(-1)" title="Foto anterior (←)">&#10094;</button>
             <img id="imgVisualizadorFotos" src="" alt="Foto ampliada do item">
             <button type="button" class="foto-viewer-nav next" id="btnFotoProxima" onclick="navegarVisualizadorFotos(1)" title="Próxima foto (→)">&#10095;</button>
         </div>
         <div class="foto-viewer-thumbs" id="miniaturasVisualizadorFotos"></div>
+    </div>
+</div>
+
+<!-- Modal Recortar Foto do Catálogo -->
+<div class="crop-overlay" id="modalRecortarFoto">
+    <div class="crop-dialog" onclick="event.stopPropagation()">
+        <div class="modal-header" style="margin-bottom:0;">
+            <div>
+                <h2 style="font-size:1.1rem; margin:0;">✂️ Recortar Foto do Catálogo</h2>
+                <div id="subtituloRecorteFoto" style="font-size:0.8rem; color:var(--muted); margin-top:2px;">Arraste as bordas ou o centro para ajustar o recorte (opcional)</div>
+            </div>
+            <button type="button" class="close-btn" onclick="pularRecorteFotoAtual()" title="Usar sem recortar">&times;</button>
+        </div>
+        <div class="crop-toolbar">
+            <div class="crop-aspect-group">
+                <button type="button" class="crop-aspect-btn active" data-ratio="free" onclick="definirProporcaoRecorte('free', this)">Livre</button>
+                <button type="button" class="crop-aspect-btn" data-ratio="1" onclick="definirProporcaoRecorte(1, this)">1:1 (Quadrado)</button>
+                <button type="button" class="crop-aspect-btn" data-ratio="1.3333" onclick="definirProporcaoRecorte(4/3, this)">4:3</button>
+                <button type="button" class="crop-aspect-btn" data-ratio="1.7778" onclick="definirProporcaoRecorte(16/9, this)">16:9</button>
+            </div>
+            <button type="button" class="btn" style="padding:5px 10px; font-size:0.78rem;" onclick="resetarCaixaRecorte()">↺ Selecionar Tudo</button>
+        </div>
+        <div class="crop-stage" id="palcoRecorteFoto">
+            <div class="crop-img-wrap" id="wrapImgRecorte">
+                <img id="imgParaRecortar" src="" alt="Pré-visualização para recorte">
+                <div class="crop-box" id="caixaRecorteFoto">
+                    <div class="crop-handle nw" data-handle="nw"></div>
+                    <div class="crop-handle ne" data-handle="ne"></div>
+                    <div class="crop-handle sw" data-handle="sw"></div>
+                    <div class="crop-handle se" data-handle="se"></div>
+                    <div class="crop-handle n" data-handle="n"></div>
+                    <div class="crop-handle s" data-handle="s"></div>
+                    <div class="crop-handle w" data-handle="w"></div>
+                    <div class="crop-handle e" data-handle="e"></div>
+                </div>
+            </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span id="infoDimensoesRecorte" style="font-size:0.78rem; color:var(--muted); font-weight:600;"></span>
+            <div style="display:flex; gap:8px; margin-left:auto; flex-wrap:wrap;">
+                <button type="button" class="btn" onclick="pularRecorteFotoAtual()">Usar sem recortar</button>
+                <button type="button" class="btn btn-primary" style="width:auto; padding:9px 18px;" onclick="confirmarRecorteFoto()">✂️ Aplicar Recorte</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -3532,14 +3759,126 @@
     let fotosViewerLista = [];
     let indiceViewerAtual = 0;
     let tituloViewerAtual = 'Visualização de Fotos';
+    let viewerZoom = 1;
+    let viewerPanX = 0;
+    let viewerPanY = 0;
+    let viewerArrastando = false;
+    let viewerDragMoved = false;
+    let viewerDragStartX = 0;
+    let viewerDragStartY = 0;
+    let viewerPanStartX = 0;
+    let viewerPanStartY = 0;
+
+    function aplicarTransformVisualizador() {
+        const imgEl = document.getElementById('imgVisualizadorFotos');
+        const labelEl = document.getElementById('labelZoomVisualizador');
+        const btnOut = document.getElementById('btnZoomOut');
+        const btnIn = document.getElementById('btnZoomIn');
+        const palcoEl = document.getElementById('palcoVisualizadorFotos');
+
+        if (viewerZoom <= 1) {
+            viewerZoom = 1;
+            viewerPanX = 0;
+            viewerPanY = 0;
+        } else if (imgEl && palcoEl) {
+            const maxPanX = Math.max(0, (imgEl.offsetWidth * viewerZoom - palcoEl.clientWidth) / 2 + 40);
+            const maxPanY = Math.max(0, (imgEl.offsetHeight * viewerZoom - palcoEl.clientHeight) / 2 + 40);
+            viewerPanX = Math.max(-maxPanX, Math.min(maxPanX, viewerPanX));
+            viewerPanY = Math.max(-maxPanY, Math.min(maxPanY, viewerPanY));
+        }
+
+        if (imgEl) {
+            imgEl.style.transform = `translate(${viewerPanX}px, ${viewerPanY}px) scale(${viewerZoom})`;
+            imgEl.style.cursor = viewerZoom > 1 ? (viewerArrastando ? 'grabbing' : 'grab') : 'zoom-in';
+        }
+        if (labelEl) labelEl.innerText = `${Math.round(viewerZoom * 100)}%`;
+        if (btnOut) btnOut.disabled = viewerZoom <= 1;
+        if (btnIn) btnIn.disabled = viewerZoom >= 5;
+    }
+
+    function alterarZoomVisualizador(delta) {
+        const novoZoom = Math.max(1, Math.min(5, Math.round((viewerZoom + delta) * 100) / 100));
+        viewerZoom = novoZoom;
+        aplicarTransformVisualizador();
+    }
+
+    function resetarZoomVisualizador() {
+        viewerZoom = 1;
+        viewerPanX = 0;
+        viewerPanY = 0;
+        aplicarTransformVisualizador();
+    }
+
+    function inicializarEventosZoomVisualizador() {
+        const palcoEl = document.getElementById('palcoVisualizadorFotos');
+        const imgEl = document.getElementById('imgVisualizadorFotos');
+        if (!palcoEl || !imgEl || palcoEl.dataset.zoomBound === '1') return;
+        palcoEl.dataset.zoomBound = '1';
+
+        palcoEl.addEventListener('wheel', (e) => {
+            if (!document.getElementById('modalVisualizadorFotos')?.classList.contains('active')) return;
+            e.preventDefault();
+            const step = e.deltaY < 0 ? 0.3 : -0.3;
+            alterarZoomVisualizador(step);
+        }, { passive: false });
+
+        imgEl.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            viewerArrastando = true;
+            viewerDragMoved = false;
+            viewerDragStartX = e.clientX;
+            viewerDragStartY = e.clientY;
+            viewerPanStartX = viewerPanX;
+            viewerPanStartY = viewerPanY;
+            if (viewerZoom > 1) {
+                imgEl.classList.add('dragging');
+                imgEl.setPointerCapture?.(e.pointerId);
+            }
+            aplicarTransformVisualizador();
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!viewerArrastando) return;
+            const dx = e.clientX - viewerDragStartX;
+            const dy = e.clientY - viewerDragStartY;
+            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) viewerDragMoved = true;
+            if (viewerZoom > 1) {
+                viewerPanX = viewerPanStartX + dx;
+                viewerPanY = viewerPanStartY + dy;
+                aplicarTransformVisualizador();
+            }
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (!viewerArrastando) return;
+            viewerArrastando = false;
+            imgEl.classList.remove('dragging');
+            aplicarTransformVisualizador();
+        });
+
+        imgEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (viewerDragMoved) return;
+            if (viewerZoom <= 1.05) {
+                viewerZoom = 2.2;
+            } else {
+                viewerZoom = 1;
+                viewerPanX = 0;
+                viewerPanY = 0;
+            }
+            aplicarTransformVisualizador();
+        });
+    }
 
     function abrirVisualizadorFotos(fotos, titulo = 'Visualização de Fotos', indiceInicial = 0) {
         const lista = Array.isArray(fotos) ? fotos.filter(Boolean) : [];
         if (lista.length === 0) return;
 
+        inicializarEventosZoomVisualizador();
         fotosViewerLista = lista;
         tituloViewerAtual = titulo;
         indiceViewerAtual = Math.max(0, Math.min(indiceInicial, lista.length - 1));
+        resetarZoomVisualizador();
 
         document.getElementById('modalVisualizadorFotos').classList.add('active');
         renderizarEstadoVisualizadorFotos();
@@ -3569,12 +3908,14 @@
     function navegarVisualizadorFotos(delta) {
         if (fotosViewerLista.length <= 1) return;
         indiceViewerAtual = (indiceViewerAtual + delta + fotosViewerLista.length) % fotosViewerLista.length;
+        resetarZoomVisualizador();
         renderizarEstadoVisualizadorFotos();
     }
 
     function selecionarFotoVisualizador(idx) {
         if (idx < 0 || idx >= fotosViewerLista.length) return;
         indiceViewerAtual = idx;
+        resetarZoomVisualizador();
         renderizarEstadoVisualizadorFotos();
     }
 
@@ -3593,8 +3934,8 @@
         if (tituloEl) tituloEl.innerText = tituloViewerAtual;
         if (subEl) {
             subEl.innerText = total > 1
-                ? `Foto ${indiceViewerAtual + 1} de ${total} • Use as setas ← e → para navegar`
-                : 'Foto 1 de 1';
+                ? `Foto ${indiceViewerAtual + 1} de ${total} • Setas ← → navegam • Clique ou role para zoom`
+                : 'Foto 1 de 1 • Clique ou role o mouse para dar zoom';
         }
 
         const mostrarSetas = total > 1;
@@ -3635,6 +3976,15 @@
         } else if (e.key === 'ArrowRight') {
             e.preventDefault();
             navegarVisualizadorFotos(1);
+        } else if (e.key === '+' || e.key === '=') {
+            e.preventDefault();
+            alterarZoomVisualizador(0.5);
+        } else if (e.key === '-') {
+            e.preventDefault();
+            alterarZoomVisualizador(-0.5);
+        } else if (e.key === '0') {
+            e.preventDefault();
+            resetarZoomVisualizador();
         } else if (e.key === 'Escape') {
             e.preventDefault();
             fecharVisualizadorFotos();
@@ -3772,16 +4122,305 @@
         document.getElementById('editItemValidade').value = '';
     }
 
+    let filaRecorteFotos = [];
+    let recorteAlvoAtual = null; // { tipo: 'nova' | 'existente', index: number }
+    let recorteProporcao = null; // null = livre, ou número (w/h)
+    let recorteCaixa = { x: 0, y: 0, w: 100, h: 100 };
+    let recorteImgW = 0;
+    let recorteImgH = 0;
+    let recorteArrastoEstado = null;
+
     function handleArquivoFotoItem(event) {
         const files = Array.from(event.target.files || []);
         if (files.length === 0) return;
 
+        const novosIndices = [];
         files.forEach(file => {
             const tempUrl = URL.createObjectURL(file);
+            const idx = novosArquivosFotosModalAdmin.length;
             novosArquivosFotosModalAdmin.push({ file, previewUrl: tempUrl });
+            novosIndices.push({ tipo: 'nova', index: idx });
         });
         event.target.value = '';
         renderizarGaleriaFotosModal();
+
+        filaRecorteFotos = novosIndices;
+        abrirProximoRecorteDaFila();
+    }
+
+    function abrirRecorteFotoModalAdmin(tipo, index) {
+        filaRecorteFotos = [{ tipo, index }];
+        abrirProximoRecorteDaFila();
+    }
+
+    function abrirProximoRecorteDaFila() {
+        if (!filaRecorteFotos || filaRecorteFotos.length === 0) {
+            fecharModalRecorteFoto();
+            return;
+        }
+        const proximo = filaRecorteFotos.shift();
+        recorteAlvoAtual = proximo;
+
+        let srcUrl = '';
+        if (proximo.tipo === 'nova') {
+            srcUrl = novosArquivosFotosModalAdmin[proximo.index]?.previewUrl || '';
+        } else {
+            srcUrl = fotosExistentesModalAdmin[proximo.index] || '';
+        }
+        if (!srcUrl) {
+            abrirProximoRecorteDaFila();
+            return;
+        }
+
+        const imgEl = document.getElementById('imgParaRecortar');
+        const subEl = document.getElementById('subtituloRecorteFoto');
+        if (subEl) {
+            const restantes = filaRecorteFotos.length;
+            subEl.innerText = restantes > 0
+                ? `Ajuste o recorte se quiser (${restantes} foto(s) restante(s) na fila)`
+                : 'Arraste as bordas ou o centro para ajustar o recorte (opcional)';
+        }
+
+        recorteProporcao = null;
+        document.querySelectorAll('.crop-aspect-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.ratio === 'free');
+        });
+
+        if (srcUrl.startsWith('http://') || srcUrl.startsWith('https://')) {
+            imgEl.crossOrigin = 'anonymous';
+        } else {
+            imgEl.removeAttribute('crossOrigin');
+        }
+
+        imgEl.onload = () => {
+            recorteImgW = imgEl.clientWidth;
+            recorteImgH = imgEl.clientHeight;
+            resetarCaixaRecorte();
+            inicializarEventosCaixaRecorte();
+        };
+        imgEl.src = srcUrl;
+        document.getElementById('modalRecortarFoto').classList.add('active');
+    }
+
+    function fecharModalRecorteFoto() {
+        document.getElementById('modalRecortarFoto')?.classList.remove('active');
+        recorteAlvoAtual = null;
+        recorteArrastoEstado = null;
+    }
+
+    function pularRecorteFotoAtual() {
+        if (filaRecorteFotos.length > 0) {
+            abrirProximoRecorteDaFila();
+        } else {
+            fecharModalRecorteFoto();
+        }
+    }
+
+    function definirProporcaoRecorte(ratio, btnEl) {
+        recorteProporcao = ratio === 'free' ? null : Number(ratio);
+        document.querySelectorAll('.crop-aspect-btn').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+
+        if (recorteProporcao && recorteImgW > 0 && recorteImgH > 0) {
+            const cx = recorteCaixa.x + recorteCaixa.w / 2;
+            const cy = recorteCaixa.y + recorteCaixa.h / 2;
+            let nw = recorteCaixa.w;
+            let nh = nw / recorteProporcao;
+            if (nh > recorteImgH) {
+                nh = recorteImgH * 0.85;
+                nw = nh * recorteProporcao;
+            }
+            if (nw > recorteImgW) {
+                nw = recorteImgW * 0.85;
+                nh = nw / recorteProporcao;
+            }
+            recorteCaixa.w = Math.max(30, nw);
+            recorteCaixa.h = Math.max(30, nh);
+            recorteCaixa.x = Math.max(0, Math.min(recorteImgW - recorteCaixa.w, cx - recorteCaixa.w / 2));
+            recorteCaixa.y = Math.max(0, Math.min(recorteImgH - recorteCaixa.h, cy - recorteCaixa.h / 2));
+            atualizarVisualCaixaRecorte();
+        }
+    }
+
+    function resetarCaixaRecorte() {
+        const imgEl = document.getElementById('imgParaRecortar');
+        recorteImgW = imgEl ? imgEl.clientWidth : recorteImgW;
+        recorteImgH = imgEl ? imgEl.clientHeight : recorteImgH;
+        if (recorteImgW <= 0 || recorteImgH <= 0) return;
+
+        if (recorteProporcao) {
+            let w = recorteImgW * 0.85;
+            let h = w / recorteProporcao;
+            if (h > recorteImgH * 0.85) {
+                h = recorteImgH * 0.85;
+                w = h * recorteProporcao;
+            }
+            recorteCaixa = {
+                x: (recorteImgW - w) / 2,
+                y: (recorteImgH - h) / 2,
+                w,
+                h
+            };
+        } else {
+            recorteCaixa = { x: 0, y: 0, w: recorteImgW, h: recorteImgH };
+        }
+        atualizarVisualCaixaRecorte();
+    }
+
+    function atualizarVisualCaixaRecorte() {
+        const box = document.getElementById('caixaRecorteFoto');
+        const info = document.getElementById('infoDimensoesRecorte');
+        const imgEl = document.getElementById('imgParaRecortar');
+        if (!box) return;
+
+        box.style.left = `${recorteCaixa.x}px`;
+        box.style.top = `${recorteCaixa.y}px`;
+        box.style.width = `${recorteCaixa.w}px`;
+        box.style.height = `${recorteCaixa.h}px`;
+
+        if (info && imgEl && imgEl.naturalWidth > 0 && recorteImgW > 0) {
+            const escalaX = imgEl.naturalWidth / recorteImgW;
+            const escalaY = imgEl.naturalHeight / recorteImgH;
+            const realW = Math.round(recorteCaixa.w * escalaX);
+            const realH = Math.round(recorteCaixa.h * escalaY);
+            info.innerText = `Área selecionada: ${realW} × ${realH} px`;
+        }
+    }
+
+    function inicializarEventosCaixaRecorte() {
+        const palco = document.getElementById('palcoRecorteFoto');
+        const box = document.getElementById('caixaRecorteFoto');
+        if (!palco || !box || palco.dataset.cropBound === '1') return;
+        palco.dataset.cropBound = '1';
+
+        box.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const handle = e.target.dataset?.handle || 'move';
+            recorteArrastoEstado = {
+                handle,
+                startX: e.clientX,
+                startY: e.clientY,
+                orig: { ...recorteCaixa }
+            };
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!recorteArrastoEstado) return;
+            const dx = e.clientX - recorteArrastoEstado.startX;
+            const dy = e.clientY - recorteArrastoEstado.startY;
+            const o = recorteArrastoEstado.orig;
+            const hnd = recorteArrastoEstado.handle;
+            const minSize = 30;
+
+            let { x, y, w, h } = o;
+
+            if (hnd === 'move') {
+                x = Math.max(0, Math.min(recorteImgW - w, o.x + dx));
+                y = Math.max(0, Math.min(recorteImgH - h, o.y + dy));
+            } else {
+                if (hnd.includes('e')) {
+                    w = Math.max(minSize, Math.min(recorteImgW - o.x, o.w + dx));
+                }
+                if (hnd.includes('s')) {
+                    h = Math.max(minSize, Math.min(recorteImgH - o.y, o.h + dy));
+                }
+                if (hnd.includes('w')) {
+                    const maxDx = o.w - minSize;
+                    const clampedDx = Math.max(-o.x, Math.min(maxDx, dx));
+                    x = o.x + clampedDx;
+                    w = o.w - clampedDx;
+                }
+                if (hnd.includes('n')) {
+                    const maxDy = o.h - minSize;
+                    const clampedDy = Math.max(-o.y, Math.min(maxDy, dy));
+                    y = o.y + clampedDy;
+                    h = o.h - clampedDy;
+                }
+
+                if (recorteProporcao) {
+                    if (hnd === 'n' || hnd === 's') {
+                        w = h * recorteProporcao;
+                        if (x + w > recorteImgW) {
+                            w = recorteImgW - x;
+                            h = w / recorteProporcao;
+                        }
+                    } else {
+                        h = w / recorteProporcao;
+                        if (y + h > recorteImgH) {
+                            h = recorteImgH - y;
+                            w = h * recorteProporcao;
+                        }
+                    }
+                }
+            }
+
+            recorteCaixa = { x, y, w, h };
+            atualizarVisualCaixaRecorte();
+        });
+
+        window.addEventListener('pointerup', () => {
+            recorteArrastoEstado = null;
+        });
+    }
+
+    function confirmarRecorteFoto() {
+        if (!recorteAlvoAtual) return;
+        const imgEl = document.getElementById('imgParaRecortar');
+        if (!imgEl || !imgEl.naturalWidth || recorteImgW <= 0 || recorteImgH <= 0) {
+            pularRecorteFotoAtual();
+            return;
+        }
+
+        const escalaX = imgEl.naturalWidth / recorteImgW;
+        const escalaY = imgEl.naturalHeight / recorteImgH;
+        const sx = Math.max(0, Math.round(recorteCaixa.x * escalaX));
+        const sy = Math.max(0, Math.round(recorteCaixa.y * escalaY));
+        const sw = Math.max(1, Math.min(imgEl.naturalWidth - sx, Math.round(recorteCaixa.w * escalaX)));
+        const sh = Math.max(1, Math.min(imgEl.naturalHeight - sy, Math.round(recorteCaixa.h * escalaY)));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = sw;
+        canvas.height = sh;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, sw, sh);
+
+        try {
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    alert('Não foi possível gerar a imagem recortada.');
+                    return;
+                }
+                const nomeBase = recorteAlvoAtual.tipo === 'nova'
+                    ? (novosArquivosFotosModalAdmin[recorteAlvoAtual.index]?.file?.name || 'foto_recortada.jpg')
+                    : `foto_recortada_${Date.now()}.jpg`;
+                const fileRecortado = new File([blob], nomeBase.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+                const novaPreviewUrl = URL.createObjectURL(fileRecortado);
+
+                if (recorteAlvoAtual.tipo === 'nova') {
+                    const antigo = novosArquivosFotosModalAdmin[recorteAlvoAtual.index];
+                    if (antigo?.previewUrl) URL.revokeObjectURL(antigo.previewUrl);
+                    novosArquivosFotosModalAdmin[recorteAlvoAtual.index] = {
+                        file: fileRecortado,
+                        previewUrl: novaPreviewUrl
+                    };
+                } else {
+                    fotosExistentesModalAdmin.splice(recorteAlvoAtual.index, 1);
+                    const inputUrl = document.getElementById('editItemFotoUrl');
+                    if (inputUrl) inputUrl.value = fotosExistentesModalAdmin.join(', ');
+                    novosArquivosFotosModalAdmin.push({
+                        file: fileRecortado,
+                        previewUrl: novaPreviewUrl
+                    });
+                }
+
+                renderizarGaleriaFotosModal();
+                pularRecorteFotoAtual();
+            }, 'image/jpeg', 0.92);
+        } catch (err) {
+            alert('Não foi possível recortar esta imagem externa por restrição de CORS. Para recortá-la, salve no dispositivo e carregue o arquivo.');
+            pularRecorteFotoAtual();
+        }
     }
 
     function handleUrlsFotoItemInput() {
@@ -3839,6 +4478,7 @@
                 <div style="position:relative;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:#fff;height:92px;">
                     <img src="${url}" alt="Foto ${i + 1}" onclick="abrirVisualizadorFotosModalAdmin(${i})" title="Clique para ampliar" style="width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;">
                     ${isCapa ? `<span style="position:absolute;top:4px;left:4px;background:#1d4ed8;color:#fff;font-size:0.62rem;font-weight:700;padding:1px 5px;border-radius:4px;pointer-events:none;">CAPA</span>` : ''}
+                    <button type="button" onclick="event.stopPropagation(); abrirRecorteFotoModalAdmin('existente', ${i})" title="Recortar foto" style="position:absolute;bottom:4px;right:4px;background:rgba(15,23,42,0.82);color:#fff;border:none;border-radius:4px;width:22px;height:22px;font-size:0.75rem;cursor:pointer;line-height:1;">✂️</button>
                     <button type="button" onclick="event.stopPropagation(); removerFotoExistenteModal(${i})" title="Remover foto" style="position:absolute;top:4px;right:4px;background:rgba(220,38,38,0.9);color:#fff;border:none;border-radius:4px;width:20px;height:20px;font-size:0.72rem;cursor:pointer;line-height:1;">✕</button>
                 </div>
             `;
@@ -3851,6 +4491,7 @@
                 <div style="position:relative;border:1px solid #93c5fd;border-radius:6px;overflow:hidden;background:#eff6ff;height:92px;">
                     <img src="${novo.previewUrl}" alt="Nova foto ${i + 1}" onclick="abrirVisualizadorFotosModalAdmin(${indiceGlobal})" title="Clique para ampliar" style="width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;">
                     <span style="position:absolute;top:4px;left:4px;background:${isCapa ? '#1d4ed8' : '#059669'};color:#fff;font-size:0.62rem;font-weight:700;padding:1px 5px;border-radius:4px;pointer-events:none;">${isCapa ? 'CAPA • NOVA' : 'NOVA'}</span>
+                    <button type="button" onclick="event.stopPropagation(); abrirRecorteFotoModalAdmin('nova', ${i})" title="Recortar foto" style="position:absolute;bottom:4px;right:4px;background:rgba(15,23,42,0.82);color:#fff;border:none;border-radius:4px;width:22px;height:22px;font-size:0.75rem;cursor:pointer;line-height:1;">✂️</button>
                     <button type="button" onclick="event.stopPropagation(); removerNovaFotoModal(${i})" title="Remover foto" style="position:absolute;top:4px;right:4px;background:rgba(220,38,38,0.9);color:#fff;border:none;border-radius:4px;width:20px;height:20px;font-size:0.72rem;cursor:pointer;line-height:1;">✕</button>
                 </div>
             `;
