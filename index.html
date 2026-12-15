@@ -3752,6 +3752,7 @@
 
     let fotosExistentesModalAdmin = [];
     let novosArquivosFotosModalAdmin = [];
+    let capaSelecionadaModalAdmin = null; // { tipo: 'existente' | 'nova', index: number }
 
     // =================================================================
     // VISUALIZADOR DE FOTOS EM JANELA (PÚBLICO E ADMIN)
@@ -4053,6 +4054,7 @@
         sincronizarEnumsComItensExistentes(true);
         fotosExistentesModalAdmin = [];
         novosArquivosFotosModalAdmin = [];
+        capaSelecionadaModalAdmin = null;
 
         document.getElementById('tituloModalItemAdmin').innerText = '➕ Novo Item no Catálogo';
         document.getElementById('editItemId').value = '';
@@ -4082,6 +4084,7 @@
         sincronizarEnumsComItensExistentes(true);
         fotosExistentesModalAdmin = obterFotosItem(item);
         novosArquivosFotosModalAdmin = [];
+        capaSelecionadaModalAdmin = fotosExistentesModalAdmin.length > 0 ? { tipo: 'existente', index: 0 } : null;
 
         const cod = item["CÓDIGO EFISCO"] || item.codigo || '';
         const prod = item.PRODUTO || item.produto || '';
@@ -4115,6 +4118,7 @@
     function fecharModalEditarItemAdmin() {
         fotosExistentesModalAdmin = [];
         novosArquivosFotosModalAdmin = [];
+        capaSelecionadaModalAdmin = null;
         document.getElementById('modalEditarItemAdmin').classList.remove('active');
     }
 
@@ -4405,7 +4409,17 @@
                         previewUrl: novaPreviewUrl
                     };
                 } else {
+                    const eraCapa = capaSelecionadaModalAdmin &&
+                        capaSelecionadaModalAdmin.tipo === 'existente' &&
+                        capaSelecionadaModalAdmin.index === recorteAlvoAtual.index;
                     fotosExistentesModalAdmin.splice(recorteAlvoAtual.index, 1);
+                    if (capaSelecionadaModalAdmin && capaSelecionadaModalAdmin.tipo === 'existente') {
+                        if (eraCapa) {
+                            capaSelecionadaModalAdmin = { tipo: 'nova', index: novosArquivosFotosModalAdmin.length };
+                        } else if (capaSelecionadaModalAdmin.index > recorteAlvoAtual.index) {
+                            capaSelecionadaModalAdmin.index -= 1;
+                        }
+                    }
                     const inputUrl = document.getElementById('editItemFotoUrl');
                     if (inputUrl) inputUrl.value = fotosExistentesModalAdmin.join(', ');
                     novosArquivosFotosModalAdmin.push({
@@ -4430,8 +4444,49 @@
         renderizarGaleriaFotosModal();
     }
 
+    function obterCapaSelecionadaModalAdmin() {
+        if (capaSelecionadaModalAdmin) {
+            if (
+                capaSelecionadaModalAdmin.tipo === 'existente' &&
+                capaSelecionadaModalAdmin.index >= 0 &&
+                capaSelecionadaModalAdmin.index < fotosExistentesModalAdmin.length
+            ) {
+                return capaSelecionadaModalAdmin;
+            }
+            if (
+                capaSelecionadaModalAdmin.tipo === 'nova' &&
+                capaSelecionadaModalAdmin.index >= 0 &&
+                capaSelecionadaModalAdmin.index < novosArquivosFotosModalAdmin.length
+            ) {
+                return capaSelecionadaModalAdmin;
+            }
+        }
+        if (fotosExistentesModalAdmin.length > 0) {
+            capaSelecionadaModalAdmin = { tipo: 'existente', index: 0 };
+            return capaSelecionadaModalAdmin;
+        }
+        if (novosArquivosFotosModalAdmin.length > 0) {
+            capaSelecionadaModalAdmin = { tipo: 'nova', index: 0 };
+            return capaSelecionadaModalAdmin;
+        }
+        capaSelecionadaModalAdmin = null;
+        return null;
+    }
+
+    function definirFotoCapaModalAdmin(tipo, index) {
+        capaSelecionadaModalAdmin = { tipo, index };
+        renderizarGaleriaFotosModal();
+    }
+
     function removerFotoExistenteModal(idx) {
         fotosExistentesModalAdmin.splice(idx, 1);
+        if (capaSelecionadaModalAdmin && capaSelecionadaModalAdmin.tipo === 'existente') {
+            if (capaSelecionadaModalAdmin.index === idx) {
+                capaSelecionadaModalAdmin = null;
+            } else if (capaSelecionadaModalAdmin.index > idx) {
+                capaSelecionadaModalAdmin.index -= 1;
+            }
+        }
         const inputUrl = document.getElementById('editItemFotoUrl');
         if (inputUrl) inputUrl.value = fotosExistentesModalAdmin.join(', ');
         renderizarGaleriaFotosModal();
@@ -4441,6 +4496,13 @@
         const item = novosArquivosFotosModalAdmin[idx];
         if (item && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
         novosArquivosFotosModalAdmin.splice(idx, 1);
+        if (capaSelecionadaModalAdmin && capaSelecionadaModalAdmin.tipo === 'nova') {
+            if (capaSelecionadaModalAdmin.index === idx) {
+                capaSelecionadaModalAdmin = null;
+            } else if (capaSelecionadaModalAdmin.index > idx) {
+                capaSelecionadaModalAdmin.index -= 1;
+            }
+        }
         renderizarGaleriaFotosModal();
     }
 
@@ -4450,6 +4512,7 @@
         });
         fotosExistentesModalAdmin = [];
         novosArquivosFotosModalAdmin = [];
+        capaSelecionadaModalAdmin = null;
         const arqEl = document.getElementById('editItemFotoArquivo');
         const urlEl = document.getElementById('editItemFotoUrl');
         if (arqEl) arqEl.value = '';
@@ -4465,6 +4528,7 @@
         const galeria = document.getElementById('galeriaFotosPreviewModal');
         const contador = document.getElementById('contadorFotosModalItem');
         const total = fotosExistentesModalAdmin.length + novosArquivosFotosModalAdmin.length;
+        const capaAtual = obterCapaSelecionadaModalAdmin();
 
         if (contador) {
             contador.innerText = `${total} ${total === 1 ? 'foto selecionada' : 'fotos selecionadas'}`;
@@ -4473,11 +4537,14 @@
 
         let html = '';
         fotosExistentesModalAdmin.forEach((url, i) => {
-            const isCapa = i === 0 && novosArquivosFotosModalAdmin.length === 0;
+            const isCapa = capaAtual && capaAtual.tipo === 'existente' && capaAtual.index === i;
             html += `
-                <div style="position:relative;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:#fff;height:92px;">
+                <div style="position:relative;border:${isCapa ? '2px solid #1d4ed8' : '1px solid var(--border)'};border-radius:6px;overflow:hidden;background:#fff;height:92px;">
                     <img src="${url}" alt="Foto ${i + 1}" onclick="abrirVisualizadorFotosModalAdmin(${i})" title="Clique para ampliar" style="width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;">
-                    ${isCapa ? `<span style="position:absolute;top:4px;left:4px;background:#1d4ed8;color:#fff;font-size:0.62rem;font-weight:700;padding:1px 5px;border-radius:4px;pointer-events:none;">CAPA</span>` : ''}
+                    ${isCapa
+                        ? `<span style="position:absolute;top:4px;left:4px;background:#1d4ed8;color:#fff;font-size:0.62rem;font-weight:700;padding:2px 6px;border-radius:4px;pointer-events:none;">★ CAPA</span>`
+                        : `<button type="button" onclick="event.stopPropagation(); definirFotoCapaModalAdmin('existente', ${i})" title="Definir como foto de capa" style="position:absolute;bottom:4px;left:4px;background:rgba(15,23,42,0.82);color:#fff;border:none;border-radius:4px;padding:2px 6px;font-size:0.64rem;font-weight:600;cursor:pointer;line-height:1.2;">☆ Capa</button>`
+                    }
                     <button type="button" onclick="event.stopPropagation(); abrirRecorteFotoModalAdmin('existente', ${i})" title="Recortar foto" style="position:absolute;bottom:4px;right:4px;background:rgba(15,23,42,0.82);color:#fff;border:none;border-radius:4px;width:22px;height:22px;font-size:0.75rem;cursor:pointer;line-height:1;">✂️</button>
                     <button type="button" onclick="event.stopPropagation(); removerFotoExistenteModal(${i})" title="Remover foto" style="position:absolute;top:4px;right:4px;background:rgba(220,38,38,0.9);color:#fff;border:none;border-radius:4px;width:20px;height:20px;font-size:0.72rem;cursor:pointer;line-height:1;">✕</button>
                 </div>
@@ -4485,12 +4552,13 @@
         });
 
         novosArquivosFotosModalAdmin.forEach((novo, i) => {
-            const isCapa = fotosExistentesModalAdmin.length === 0 && i === 0;
+            const isCapa = capaAtual && capaAtual.tipo === 'nova' && capaAtual.index === i;
             const indiceGlobal = fotosExistentesModalAdmin.length + i;
             html += `
-                <div style="position:relative;border:1px solid #93c5fd;border-radius:6px;overflow:hidden;background:#eff6ff;height:92px;">
+                <div style="position:relative;border:${isCapa ? '2px solid #1d4ed8' : '1px solid #93c5fd'};border-radius:6px;overflow:hidden;background:#eff6ff;height:92px;">
                     <img src="${novo.previewUrl}" alt="Nova foto ${i + 1}" onclick="abrirVisualizadorFotosModalAdmin(${indiceGlobal})" title="Clique para ampliar" style="width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;">
-                    <span style="position:absolute;top:4px;left:4px;background:${isCapa ? '#1d4ed8' : '#059669'};color:#fff;font-size:0.62rem;font-weight:700;padding:1px 5px;border-radius:4px;pointer-events:none;">${isCapa ? 'CAPA • NOVA' : 'NOVA'}</span>
+                    <span style="position:absolute;top:4px;left:4px;background:${isCapa ? '#1d4ed8' : '#059669'};color:#fff;font-size:0.62rem;font-weight:700;padding:2px 6px;border-radius:4px;pointer-events:none;">${isCapa ? '★ CAPA • NOVA' : 'NOVA'}</span>
+                    ${!isCapa ? `<button type="button" onclick="event.stopPropagation(); definirFotoCapaModalAdmin('nova', ${i})" title="Definir como foto de capa" style="position:absolute;bottom:4px;left:4px;background:rgba(15,23,42,0.82);color:#fff;border:none;border-radius:4px;padding:2px 6px;font-size:0.64rem;font-weight:600;cursor:pointer;line-height:1.2;">☆ Capa</button>` : ''}
                     <button type="button" onclick="event.stopPropagation(); abrirRecorteFotoModalAdmin('nova', ${i})" title="Recortar foto" style="position:absolute;bottom:4px;right:4px;background:rgba(15,23,42,0.82);color:#fff;border:none;border-radius:4px;width:22px;height:22px;font-size:0.75rem;cursor:pointer;line-height:1;">✂️</button>
                     <button type="button" onclick="event.stopPropagation(); removerNovaFotoModal(${i})" title="Remover foto" style="position:absolute;top:4px;right:4px;background:rgba(220,38,38,0.9);color:#fff;border:none;border-radius:4px;width:20px;height:20px;font-size:0.72rem;cursor:pointer;line-height:1;">✕</button>
                 </div>
@@ -4510,7 +4578,8 @@
     }
 
     async function enviarFotosParaStorageOuFallback(codigoEfisco) {
-        const urlsFinais = [...fotosExistentesModalAdmin];
+        const urlsExistentes = [...fotosExistentesModalAdmin];
+        const urlsNovas = [];
         const bucketsCandidatos = ['fotos-bens', 'fotos-almoxarifado', 'fotos', 'imagens', 'catalogo', 'itens'];
 
         for (let idx = 0; idx < novosArquivosFotosModalAdmin.length; idx++) {
@@ -4533,7 +4602,7 @@
                         .from(bucket)
                         .getPublicUrl(nomeArquivo);
                     if (pubData?.publicUrl) {
-                        urlsFinais.push(pubData.publicUrl);
+                        urlsNovas.push(pubData.publicUrl);
                         enviadoNoStorage = true;
                         break;
                     }
@@ -4547,11 +4616,25 @@
                     throw new Error('Falha ao enviar foto para o Storage: ' + ultimoErroStorage);
                 }
                 const dataUrl = await lerArquivoComoDataUrl(file);
-                urlsFinais.push(dataUrl);
+                urlsNovas.push(dataUrl);
             }
         }
 
-        return [...new Set(urlsFinais)];
+        const capaAtual = obterCapaSelecionadaModalAdmin();
+        let urlCapa = null;
+        if (capaAtual) {
+            if (capaAtual.tipo === 'existente' && urlsExistentes[capaAtual.index]) {
+                urlCapa = urlsExistentes[capaAtual.index];
+            } else if (capaAtual.tipo === 'nova' && urlsNovas[capaAtual.index]) {
+                urlCapa = urlsNovas[capaAtual.index];
+            }
+        }
+
+        const todas = [...urlsExistentes, ...urlsNovas];
+        if (urlCapa) {
+            return [...new Set([urlCapa, ...todas])];
+        }
+        return [...new Set(todas)];
     }
 
     async function salvarItemCatalogoAdmin(e) {
