@@ -3536,8 +3536,12 @@
             `;
         }).join('');
 
+        const loadingOverlay = document.createElement('div');
+        loadingOverlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.05rem;font-weight:700;font-family:Segoe UI,Arial,sans-serif;';
+        loadingOverlay.innerHTML = '<div style="background:#0f172a;border:1px solid rgba(255,255,255,0.2);padding:18px 28px;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.4);">⏳ Gerando relatório PDF, aguarde...</div>';
+
         const container = document.createElement('div');
-        container.style.cssText = 'position:fixed;left:-99999px;top:0;width:1040px;background:#ffffff;color:#0f172a;padding:16px;font-family:Segoe UI,Arial,sans-serif;';
+        container.style.cssText = 'position:fixed;left:0;top:0;z-index:99998;width:1040px;background:#ffffff;color:#0f172a;padding:16px;font-family:Segoe UI,Arial,sans-serif;box-sizing:border-box;';
         container.innerHTML = `
             <div style="border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;">
                 <div>
@@ -3596,16 +3600,19 @@
         `;
 
         document.body.appendChild(container);
+        document.body.appendChild(loadingOverlay);
         try {
+            await new Promise(r => requestAnimationFrame(() => setTimeout(r, 80)));
             await html2pdf().set({
                 margin: [8, 8, 8, 8],
                 filename: `Relatorio_Inventario_SEFAZ_${dados.dataArquivo}.pdf`,
                 image: { type: 'jpeg', quality: 0.95 },
-                html2canvas: { scale: 2, useCORS: true },
+                html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 1040, backgroundColor: '#ffffff' },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
                 pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
             }).from(container).save();
         } finally {
+            loadingOverlay.remove();
             container.remove();
         }
     }
