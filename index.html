@@ -3323,8 +3323,292 @@
         });
     }
 
-    async function exportarRelatorioDivergencias() { alert('Relatório executivo gerado.'); }
-    async function exportarRelatorioPDF() { alert('Relatório PDF gerado.'); }
+    async function obterDadosRelatorioInventario() {
+        if (!itensInventarioBase || itensInventarioBase.length === 0) {
+            await verificarInventarioNuvem();
+        }
+        if (!itensInventarioBase || itensInventarioBase.length === 0) {
+            alert('Nenhum inventário ativo encontrado para gerar o relatório.');
+            return null;
+        }
+
+        let contados = 0;
+        let naoContados = 0;
+        let ok = 0;
+        let sobras = 0;
+        let faltas = 0;
+
+        const linhas = itensInventarioBase.map(item => {
+            const contado = itemEstaContado(item);
+            const base = Number(item.base || 0);
+            const c1 = contado ? Number(item.contagem1) : '';
+            const c2 = (item.contagem2 !== '' && item.contagem2 !== null && item.contagem2 !== undefined && !isNaN(Number(item.contagem2)))
+                ? Number(item.contagem2)
+                : '';
+            const efetiva = contado ? (c2 !== '' ? Number(c2) : Number(c1)) : '';
+            const dif = contado ? (Number(efetiva) - base) : '';
+
+            let status = 'NÃO CONTADO';
+            if (!contado) {
+                naoContados++;
+            } else {
+                contados++;
+                if (dif === 0) {
+                    status = 'OK';
+                    ok++;
+                } else if (dif > 0) {
+                    status = 'SOBRA';
+                    sobras++;
+                } else {
+                    status = 'FALTA';
+                    faltas++;
+                }
+            }
+
+            return {
+                codigo: String(item.codigo || ''),
+                produto: String(item.produto || ''),
+                unidade: String(item.unidade || 'UN'),
+                base,
+                c1,
+                c2,
+                efetiva,
+                dif,
+                status,
+                obs: String(item.obs || '')
+            };
+        });
+
+        const agora = new Date();
+        const dataArquivo = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}_${String(agora.getHours()).padStart(2, '0')}h${String(agora.getMinutes()).padStart(2, '0')}`;
+
+        return {
+            linhas,
+            resumo: {
+                total: linhas.length,
+                contados,
+                naoContados,
+                ok,
+                sobras,
+                faltas,
+                divergencias: sobras + faltas
+            },
+            periodo: periodoInventarioAtual || 'Não informado',
+            emitidoEm: agora.toLocaleString('pt-BR'),
+            dataArquivo
+        };
+    }
+
+    async function exportarRelatorioDivergencias() {
+        const dados = await obterDadosRelatorioInventario();
+        if (!dados) return;
+
+        if (typeof XLSX === 'undefined') {
+            alert('Biblioteca de geração de Excel não carregada. Verifique sua conexão e recarregue a página.');
+            return;
+        }
+
+        const wb = XLSX.utils.book_new();
+        const bordaPadrao = {
+            top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+            bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+            left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+            right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+        };
+        const estiloHeader = {
+            font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 11 },
+            fill: { fgColor: { rgb: '0F172A' } },
+            alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+            border: bordaPadrao
+        };
+
+        // Aba 1: Resumo Executivo
+        const resumoRows = [
+            ['UALMOX - SEFAZ/PE • RELATÓRIO EXECUTIVO DE INVENTÁRIO', ''],
+            ['Período / Última Sincronização', dados.periodo],
+            ['Emitido em', dados.emitidoEm],
+            ['', ''],
+            ['INDICADOR', 'QUANTIDADE'],
+            ['Total de Itens na Base', dados.resumo.total],
+            ['Itens Contados', dados.resumo.contados],
+            ['Itens Não Contados', dados.resumo.naoContados],
+            ['Itens Sem Divergência (OK)', dados.resumo.ok],
+            ['Divergências (Sobra)', dados.resumo.sobras],
+            ['Divergências (Falta)', dados.resumo.faltas],
+            ['Total de Divergências', dados.resumo.divergencias]
+        ];
+        const wsResumo = XLSX.utils.aoa_to_sheet(resumoRows);
+        wsResumo['!cols'] = [{ wch: 36 }, { wch: 28 }];
+        wsResumo['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
+        if (wsResumo['A1']) wsResumo['A1'].s = { font: { bold: true, sz: 13, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1D4ED8' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+        ['A5', 'B5'].forEach(ref => { if (wsResumo[ref]) wsResumo[ref].s = estiloHeader; });
+        for (let r = 6; r <= 12; r++) {
+            if (wsResumo[`A${r}`]) wsResumo[`A${r}`].s = { font: { bold: r === 12 }, border: bordaPadrao };
+            if (wsResumo[`B${r}`]) wsResumo[`B${r}`].s = { font: { bold: true }, alignment: { horizontal: 'center' }, border: bordaPadrao };
+        }
+        XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo Executivo');
+
+        // Helper para montar aba tabular
+        const montarAbaItens = (lista) => {
+            const cabecalho = ['Código EFISCO', 'Produto', 'U.M', 'Saldo Base', '1ª Contagem', '2ª Contagem', 'Diferença', 'Status', 'Observações'];
+            const aoa = [cabecalho];
+            lista.forEach(l => {
+                aoa.push([l.codigo, l.produto, l.unidade, l.base, l.c1, l.c2, l.dif, l.status, l.obs]);
+            });
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!cols'] = [
+                { wch: 15 }, { wch: 46 }, { wch: 8 },
+                { wch: 12 }, { wch: 13 }, { wch: 13 },
+                { wch: 12 }, { wch: 15 }, { wch: 36 }
+            ];
+            for (let c = 0; c < cabecalho.length; c++) {
+                const ref = XLSX.utils.encode_cell({ r: 0, c });
+                if (ws[ref]) ws[ref].s = estiloHeader;
+            }
+            for (let r = 1; r < aoa.length; r++) {
+                const statusVal = aoa[r][7];
+                let corStatus = '475569';
+                let bgStatus = 'F1F5F9';
+                if (statusVal === 'OK') { corStatus = '15803D'; bgStatus = 'DCFCE7'; }
+                else if (statusVal === 'SOBRA') { corStatus = 'B45309'; bgStatus = 'FEF3C7'; }
+                else if (statusVal === 'FALTA') { corStatus = 'B91C1C'; bgStatus = 'FEE2E2'; }
+
+                for (let c = 0; c < cabecalho.length; c++) {
+                    const ref = XLSX.utils.encode_cell({ r, c });
+                    if (!ws[ref]) continue;
+                    const alinhamento = [0, 2, 3, 4, 5, 6, 7].includes(c) ? 'center' : 'left';
+                    ws[ref].s = {
+                        border: bordaPadrao,
+                        alignment: { horizontal: alinhamento, vertical: 'center', wrapText: c === 1 || c === 8 },
+                        font: c === 7 ? { bold: true, color: { rgb: corStatus } } : { color: { rgb: '0F172A' } },
+                        fill: c === 7 ? { fgColor: { rgb: bgStatus } } : undefined
+                    };
+                }
+            }
+            return ws;
+        };
+
+        XLSX.utils.book_append_sheet(wb, montarAbaItens(dados.linhas), 'Inventário Completo');
+        const apenasDiv = dados.linhas.filter(l => l.status !== 'OK');
+        XLSX.utils.book_append_sheet(
+            wb,
+            apenasDiv.length > 0
+                ? montarAbaItens(apenasDiv)
+                : XLSX.utils.aoa_to_sheet([['Nenhuma divergência ou pendência encontrada neste inventário.']]),
+            'Divergências e Pendentes'
+        );
+
+        XLSX.writeFile(wb, `Relatorio_Inventario_SEFAZ_${dados.dataArquivo}.xlsx`);
+    }
+
+    async function exportarRelatorioPDF() {
+        const dados = await obterDadosRelatorioInventario();
+        if (!dados) return;
+
+        if (typeof html2pdf === 'undefined') {
+            alert('Biblioteca de geração de PDF não carregada. Verifique sua conexão e recarregue a página.');
+            return;
+        }
+
+        const escHtml = (str) => String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+
+        const linhasHtml = dados.linhas.map(l => {
+            let badgeStyle = 'background:#f1f5f9;color:#475569;';
+            if (l.status === 'OK') badgeStyle = 'background:#dcfce7;color:#15803d;';
+            else if (l.status === 'SOBRA') badgeStyle = 'background:#fef3c7;color:#b45309;';
+            else if (l.status === 'FALTA') badgeStyle = 'background:#fee2e2;color:#b91c1c;';
+
+            return `
+                <tr style="page-break-inside:avoid; break-inside:avoid;">
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;font-family:monospace;">${escHtml(l.codigo)}</td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;"><b>${escHtml(l.produto)}</b></td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;">${escHtml(l.unidade)}</td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;">${l.base}</td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;">${l.c1 !== '' ? l.c1 : '-'}</td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;">${l.c2 !== '' ? l.c2 : '-'}</td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">${l.dif !== '' ? l.dif : '-'}</td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;"><span style="padding:2px 6px;border-radius:4px;font-weight:700;font-size:10px;${badgeStyle}">${l.status}</span></td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;font-size:10px;">${escHtml(l.obs)}</td>
+                </tr>
+            `;
+        }).join('');
+
+        const container = document.createElement('div');
+        container.style.cssText = 'position:fixed;left:-99999px;top:0;width:1040px;background:#ffffff;color:#0f172a;padding:16px;font-family:Segoe UI,Arial,sans-serif;';
+        container.innerHTML = `
+            <div style="border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;">
+                <div>
+                    <div style="font-size:11px;font-weight:700;color:#2563eb;text-transform:uppercase;">UALMOX - SEFAZ/PE</div>
+                    <h1 style="font-size:18px;margin:2px 0 0 0;color:#0f172a;">Relatório Executivo de Inventário Físico</h1>
+                    <div style="font-size:11px;color:#475569;margin-top:4px;">Período / Sincronização: <b>${escHtml(dados.periodo)}</b></div>
+                </div>
+                <div style="font-size:11px;color:#64748b;text-align:right;">
+                    Emitido em:<br><b>${escHtml(dados.emitidoEm)}</b>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(6, 1fr);gap:8px;margin-bottom:14px;">
+                <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px;text-align:center;">
+                    <div style="font-size:10px;color:#64748b;">TOTAL BASE</div>
+                    <div style="font-size:15px;font-weight:800;">${dados.resumo.total}</div>
+                </div>
+                <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:8px;text-align:center;">
+                    <div style="font-size:10px;color:#1e40af;">CONTADOS</div>
+                    <div style="font-size:15px;font-weight:800;color:#1e40af;">${dados.resumo.contados}</div>
+                </div>
+                <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:8px;text-align:center;">
+                    <div style="font-size:10px;color:#475569;">NÃO CONTADOS</div>
+                    <div style="font-size:15px;font-weight:800;color:#475569;">${dados.resumo.naoContados}</div>
+                </div>
+                <div style="background:#dcfce7;border:1px solid #bbf7d0;border-radius:6px;padding:8px;text-align:center;">
+                    <div style="font-size:10px;color:#15803d;">OK</div>
+                    <div style="font-size:15px;font-weight:800;color:#15803d;">${dados.resumo.ok}</div>
+                </div>
+                <div style="background:#fef3c7;border:1px solid #fde68a;border-radius:6px;padding:8px;text-align:center;">
+                    <div style="font-size:10px;color:#b45309;">SOBRAS</div>
+                    <div style="font-size:15px;font-weight:800;color:#b45309;">${dados.resumo.sobras}</div>
+                </div>
+                <div style="background:#fee2e2;border:1px solid #fecaca;border-radius:6px;padding:8px;text-align:center;">
+                    <div style="font-size:10px;color:#b91c1c;">FALTAS</div>
+                    <div style="font-size:15px;font-weight:800;color:#b91c1c;">${dados.resumo.faltas}</div>
+                </div>
+            </div>
+
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                <thead>
+                    <tr style="background:#0f172a;color:#ffffff;">
+                        <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">Cód. EFISCO</th>
+                        <th style="padding:7px 6px;border:1px solid #0f172a;text-align:left;">Produto</th>
+                        <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">U.M</th>
+                        <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">Base</th>
+                        <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">1ª Cont.</th>
+                        <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">2ª Cont.</th>
+                        <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">Dif.</th>
+                        <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">Status</th>
+                        <th style="padding:7px 6px;border:1px solid #0f172a;text-align:left;">Observações</th>
+                    </tr>
+                </thead>
+                <tbody>${linhasHtml}</tbody>
+            </table>
+        `;
+
+        document.body.appendChild(container);
+        try {
+            await html2pdf().set({
+                margin: [8, 8, 8, 8],
+                filename: `Relatorio_Inventario_SEFAZ_${dados.dataArquivo}.pdf`,
+                image: { type: 'jpeg', quality: 0.95 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            }).from(container).save();
+        } finally {
+            container.remove();
+        }
+    }
 
     // =================================================================
     // EDIÇÃO E CADASTRO DE ITEM DO CATÁLOGO (ÁREA ADMIN - MÚLTIPLAS FOTOS)
