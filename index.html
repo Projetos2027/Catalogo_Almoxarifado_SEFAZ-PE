@@ -3331,15 +3331,34 @@
             alert('Nenhum inventário ativo encontrado para gerar o relatório.');
             return null;
         }
+        if (!todosItens || todosItens.length === 0) {
+            await carregarItens();
+        }
+
+        const mapaEstoqueExato = new Map();
+        const mapaEstoqueCodigo = new Map();
+        (todosItens || []).forEach(it => {
+            const cod = String(it["CÓDIGO EFISCO"] || it.codigo || '').trim();
+            const un = String(it["UNIDADE DE MEDIDA"] || it.unidade || 'UN').trim().toUpperCase();
+            const preco = Number(it.preco_medio || 0);
+            if (!cod) return;
+            const chave = `${cod}_${un}`;
+            if (!mapaEstoqueExato.has(chave) || preco > 0) mapaEstoqueExato.set(chave, preco);
+            if (!mapaEstoqueCodigo.has(cod) || preco > 0) mapaEstoqueCodigo.set(cod, preco);
+        });
 
         let contados = 0;
         let naoContados = 0;
         let ok = 0;
         let sobras = 0;
         let faltas = 0;
+        let valorTotalInventario = 0;
+        let valorTotalBaseEstoque = 0;
 
         const linhas = itensInventarioBase.map(item => {
             const contado = itemEstaContado(item);
+            const codigo = String(item.codigo || '').trim();
+            const unidade = String(item.unidade || 'UN').trim();
             const base = Number(item.base || 0);
             const c1 = contado ? Number(item.contagem1) : '';
             const c2 = (item.contagem2 !== '' && item.contagem2 !== null && item.contagem2 !== undefined && !isNaN(Number(item.contagem2)))
@@ -3347,6 +3366,19 @@
                 : '';
             const efetiva = contado ? (c2 !== '' ? Number(c2) : Number(c1)) : '';
             const dif = contado ? (Number(efetiva) - base) : '';
+
+            const chaveExata = `${codigo}_${unidade.toUpperCase()}`;
+            const valorUnitario = mapaEstoqueExato.has(chaveExata)
+                ? mapaEstoqueExato.get(chaveExata)
+                : (mapaEstoqueCodigo.get(codigo) || 0);
+
+            const valorBaseItem = base * valorUnitario;
+            valorTotalBaseEstoque += valorBaseItem;
+
+            const valorTotal = contado ? (Number(efetiva) * valorUnitario) : '';
+            if (contado) {
+                valorTotalInventario += Number(valorTotal);
+            }
 
             let status = 'NÃO CONTADO';
             if (!contado) {
@@ -3366,14 +3398,16 @@
             }
 
             return {
-                codigo: String(item.codigo || ''),
+                codigo,
                 produto: String(item.produto || ''),
-                unidade: String(item.unidade || 'UN'),
+                unidade,
                 base,
                 c1,
                 c2,
                 efetiva,
                 dif,
+                valorUnitario,
+                valorTotal,
                 status,
                 obs: String(item.obs || '')
             };
@@ -3391,7 +3425,9 @@
                 ok,
                 sobras,
                 faltas,
-                divergencias: sobras + faltas
+                divergencias: sobras + faltas,
+                valorTotalInventario,
+                valorTotalBaseEstoque
             },
             periodo: periodoInventarioAtual || 'Não informado',
             emitidoEm: agora.toLocaleString('pt-BR'),
@@ -3428,45 +3464,56 @@
             ['Período / Última Sincronização', dados.periodo],
             ['Emitido em', dados.emitidoEm],
             ['', ''],
-            ['INDICADOR', 'QUANTIDADE'],
+            ['INDICADOR', 'VALOR / QUANTIDADE'],
             ['Total de Itens na Base', dados.resumo.total],
             ['Itens Contados', dados.resumo.contados],
             ['Itens Não Contados', dados.resumo.naoContados],
             ['Itens Sem Divergência (OK)', dados.resumo.ok],
             ['Divergências (Sobra)', dados.resumo.sobras],
             ['Divergências (Falta)', dados.resumo.faltas],
-            ['Total de Divergências', dados.resumo.divergencias]
+            ['Total de Divergências', dados.resumo.divergencias],
+            ['Valor Total Base (Estoque)', dados.resumo.valorTotalBaseEstoque],
+            ['Valor Total Inventariado', dados.resumo.valorTotalInventario]
         ];
         const wsResumo = XLSX.utils.aoa_to_sheet(resumoRows);
         wsResumo['!cols'] = [{ wch: 36 }, { wch: 28 }];
         wsResumo['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
         if (wsResumo['A1']) wsResumo['A1'].s = { font: { bold: true, sz: 13, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1D4ED8' } }, alignment: { horizontal: 'center', vertical: 'center' } };
         ['A5', 'B5'].forEach(ref => { if (wsResumo[ref]) wsResumo[ref].s = estiloHeader; });
-        for (let r = 6; r <= 12; r++) {
-            if (wsResumo[`A${r}`]) wsResumo[`A${r}`].s = { font: { bold: r === 12 }, border: bordaPadrao };
-            if (wsResumo[`B${r}`]) wsResumo[`B${r}`].s = { font: { bold: true }, alignment: { horizontal: 'center' }, border: bordaPadrao };
+        for (let r = 6; r <= 14; r++) {
+            const ehMoeda = r === 13 || r === 14;
+            if (wsResumo[`A${r}`]) wsResumo[`A${r}`].s = { font: { bold: r >= 12 }, border: bordaPadrao };
+            if (wsResumo[`B${r}`]) {
+                wsResumo[`B${r}`].s = {
+                    font: { bold: true },
+                    alignment: { horizontal: ehMoeda ? 'right' : 'center' },
+                    border: bordaPadrao,
+                    numFmt: ehMoeda ? 'R$ #,##0.00' : undefined
+                };
+            }
         }
         XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo Executivo');
 
         // Helper para montar aba tabular
         const montarAbaItens = (lista) => {
-            const cabecalho = ['Código EFISCO', 'Produto', 'U.M', 'Saldo Base', '1ª Contagem', '2ª Contagem', 'Diferença', 'Status', 'Observações'];
+            const cabecalho = ['Código EFISCO', 'Produto', 'U.M', 'Saldo Base', '1ª Contagem', '2ª Contagem', 'Diferença', 'Valor Unit. (R$)', 'Valor Total (R$)', 'Status', 'Observações'];
             const aoa = [cabecalho];
             lista.forEach(l => {
-                aoa.push([l.codigo, l.produto, l.unidade, l.base, l.c1, l.c2, l.dif, l.status, l.obs]);
+                aoa.push([l.codigo, l.produto, l.unidade, l.base, l.c1, l.c2, l.dif, l.valorUnitario, l.valorTotal, l.status, l.obs]);
             });
             const ws = XLSX.utils.aoa_to_sheet(aoa);
             ws['!cols'] = [
-                { wch: 15 }, { wch: 46 }, { wch: 8 },
+                { wch: 15 }, { wch: 44 }, { wch: 8 },
                 { wch: 12 }, { wch: 13 }, { wch: 13 },
-                { wch: 12 }, { wch: 15 }, { wch: 36 }
+                { wch: 12 }, { wch: 16 }, { wch: 18 },
+                { wch: 15 }, { wch: 34 }
             ];
             for (let c = 0; c < cabecalho.length; c++) {
                 const ref = XLSX.utils.encode_cell({ r: 0, c });
                 if (ws[ref]) ws[ref].s = estiloHeader;
             }
             for (let r = 1; r < aoa.length; r++) {
-                const statusVal = aoa[r][7];
+                const statusVal = aoa[r][9];
                 let corStatus = '475569';
                 let bgStatus = 'F1F5F9';
                 if (statusVal === 'OK') { corStatus = '15803D'; bgStatus = 'DCFCE7'; }
@@ -3476,12 +3523,14 @@
                 for (let c = 0; c < cabecalho.length; c++) {
                     const ref = XLSX.utils.encode_cell({ r, c });
                     if (!ws[ref]) continue;
-                    const alinhamento = [0, 2, 3, 4, 5, 6, 7].includes(c) ? 'center' : 'left';
+                    const ehMoeda = c === 7 || c === 8;
+                    const alinhamento = ehMoeda ? 'right' : ([0, 2, 3, 4, 5, 6, 9].includes(c) ? 'center' : 'left');
                     ws[ref].s = {
                         border: bordaPadrao,
-                        alignment: { horizontal: alinhamento, vertical: 'center', wrapText: c === 1 || c === 8 },
-                        font: c === 7 ? { bold: true, color: { rgb: corStatus } } : { color: { rgb: '0F172A' } },
-                        fill: c === 7 ? { fgColor: { rgb: bgStatus } } : undefined
+                        alignment: { horizontal: alinhamento, vertical: 'center', wrapText: c === 1 || c === 10 },
+                        font: c === 9 ? { bold: true, color: { rgb: corStatus } } : (c === 8 ? { bold: true, color: { rgb: '0F172A' } } : { color: { rgb: '0F172A' } }),
+                        fill: c === 9 ? { fgColor: { rgb: bgStatus } } : undefined,
+                        numFmt: ehMoeda ? 'R$ #,##0.00' : undefined
                     };
                 }
             }
@@ -3515,6 +3564,9 @@
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;');
 
+        const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 4 });
+        const fmtBRLTotal = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
         const linhasHtml = dados.linhas.map(l => {
             let badgeStyle = 'background:#f1f5f9;color:#475569;';
             if (l.status === 'OK') badgeStyle = 'background:#dcfce7;color:#15803d;';
@@ -3530,6 +3582,8 @@
                     <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;">${l.c1 !== '' ? l.c1 : '-'}</td>
                     <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;">${l.c2 !== '' ? l.c2 : '-'}</td>
                     <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">${l.dif !== '' ? l.dif : '-'}</td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:right;font-family:monospace;">${fmtBRL(l.valorUnitario)}</td>
+                    <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:right;font-family:monospace;font-weight:700;">${l.valorTotal !== '' ? fmtBRLTotal(l.valorTotal) : '-'}</td>
                     <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;"><span style="padding:2px 6px;border-radius:4px;font-weight:700;font-size:10px;${badgeStyle}">${l.status}</span></td>
                     <td style="padding:5px 6px;border:1px solid #cbd5e1;font-size:10px;">${escHtml(l.obs)}</td>
                 </tr>
@@ -3553,7 +3607,7 @@
                     </div>
                 </div>
 
-                <div style="display:grid;grid-template-columns:repeat(6, 1fr);gap:8px;margin-bottom:14px;">
+                <div style="display:grid;grid-template-columns:repeat(6, 1fr);gap:8px;margin-bottom:8px;">
                     <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px;text-align:center;">
                         <div style="font-size:10px;color:#64748b;">TOTAL BASE</div>
                         <div style="font-size:15px;font-weight:800;">${dados.resumo.total}</div>
@@ -3579,19 +3633,31 @@
                         <div style="font-size:15px;font-weight:800;color:#b91c1c;">${dados.resumo.faltas}</div>
                     </div>
                 </div>
+                <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:8px;margin-bottom:14px;">
+                    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:11px;font-weight:700;color:#475569;">VALOR TOTAL BASE (ESTOQUE):</span>
+                        <span style="font-size:14px;font-weight:800;color:#0f172a;">${fmtBRLTotal(dados.resumo.valorTotalBaseEstoque)}</span>
+                    </div>
+                    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:11px;font-weight:700;color:#1e40af;">VALOR TOTAL INVENTARIADO:</span>
+                        <span style="font-size:14px;font-weight:800;color:#1e40af;">${fmtBRLTotal(dados.resumo.valorTotalInventario)}</span>
+                    </div>
+                </div>
 
-                <table style="width:100%;border-collapse:collapse;font-size:11px;">
+                <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
                     <thead>
                         <tr style="background:#0f172a;color:#ffffff;">
-                            <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">Cód. EFISCO</th>
-                            <th style="padding:7px 6px;border:1px solid #0f172a;text-align:left;">Produto</th>
-                            <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">U.M</th>
-                            <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">Base</th>
-                            <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">1ª Cont.</th>
-                            <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">2ª Cont.</th>
-                            <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">Dif.</th>
-                            <th style="padding:7px 6px;border:1px solid #0f172a;text-align:center;">Status</th>
-                            <th style="padding:7px 6px;border:1px solid #0f172a;text-align:left;">Observações</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:center;">Cód. EFISCO</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:left;">Produto</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:center;">U.M</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:center;">Base</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:center;">1ª Cont.</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:center;">2ª Cont.</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:center;">Dif.</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:right;">Valor Unit.</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:right;">Valor Total</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:center;">Status</th>
+                            <th style="padding:7px 5px;border:1px solid #0f172a;text-align:left;">Observações</th>
                         </tr>
                     </thead>
                     <tbody>${linhasHtml}</tbody>
