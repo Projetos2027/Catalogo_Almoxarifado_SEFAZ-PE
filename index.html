@@ -1740,8 +1740,23 @@
                     <input type="text" id="editItemCodigo" required placeholder="Ex: 123456">
                 </div>
                 <div class="form-group">
-                    <label>UNIDADE DE MEDIDA (ENUM) *</label>
-                    <select id="editItemUnidade" required></select>
+                    <label>UNIDADE DE MEDIDA *</label>
+                    <select id="editItemUnidade" required onchange="aoMudarUnidadeOuRecipienteItem('unidade')">
+                        <option value="UN">UN — Unidade</option>
+                        <option value="RECIPIENTE">Recipiente (Balde, Lata, Saco, Caixa...)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid-2" id="grupoRecipienteTamanhoItem" style="display:none; background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:14px;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>RECIPIENTE *</label>
+                    <select id="editItemRecipiente" onchange="aoMudarUnidadeOuRecipienteItem('recipiente')"></select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>TAMANHO DO RECIPIENTE <span id="asteriscoTamanhoRecipiente">*</span></label>
+                    <select id="editItemTamanhoRecipiente"></select>
+                    <small id="dicaTamanhoRecipiente" style="display:none; color:var(--muted); margin-top:4px;"></small>
                 </div>
             </div>
 
@@ -1954,23 +1969,29 @@
             </div>
         </div>
 
-        <!-- Aba Unidades de Medida -->
+        <!-- Aba Unidades de Medida e Recipientes -->
         <div id="painelCfgUnidades" style="display:none;">
             <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:16px;">
-                <h3 style="font-size:0.92rem; margin-bottom:10px;" id="tituloFormUnidadeCfg">➕ Nova Unidade de Medida</h3>
+                <h3 style="font-size:0.92rem; margin-bottom:10px;" id="tituloFormUnidadeCfg">➕ Novo Recipiente / Unidade</h3>
                 <div class="form-grid-2">
                     <div class="form-group" style="margin-bottom:0;">
-                        <label>SIGLA / CÓDIGO (ENUM) *</label>
-                        <input type="text" id="cfgUnidadeSiglaInput" placeholder="Ex: UN, CX, KG, PCT, M" maxlength="12" style="text-transform:uppercase;">
+                        <label>SIGLA / CÓDIGO *</label>
+                        <input type="text" id="cfgUnidadeSiglaInput" placeholder="Ex: BD, LT, SC, CX" maxlength="12" style="text-transform:uppercase;">
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
-                        <label>DESCRIÇÃO *</label>
-                        <input type="text" id="cfgUnidadeNomeInput" placeholder="Ex: Unidade, Caixa, Quilograma">
+                        <label>RECIPIENTE / DESCRIÇÃO *</label>
+                        <input type="text" id="cfgUnidadeNomeInput" placeholder="Ex: Balde, Lata, Saco, Caixa">
                     </div>
                 </div>
+                <div class="form-group" id="grupoCfgTamanhosUnidade" style="margin-top:10px; margin-bottom:0;">
+                    <label>TAMANHOS CADASTRADOS PARA ESTE RECIPIENTE (SEPARADOS POR VÍRGULA)</label>
+                    <input type="text" id="cfgUnidadeTamanhosInput" placeholder="Ex: 18 Litros, 15 Litros, 20 Kg">
+                    <small id="dicaCfgTamanhosUnidade" style="color:var(--muted);">Ao selecionar este recipiente no item, você escolherá um dos tamanhos cadastrados aqui.</small>
+                </div>
+                <div id="msgErroUnidadeCfg" style="display:none; color:var(--danger); font-size:0.82rem; margin-top:8px; font-weight:600;"></div>
                 <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
                     <button type="button" class="btn" id="btnCancelarEditUnidade" onclick="limparFormUnidadeCfg()" style="display:none;">Cancelar Edição</button>
-                    <button type="button" class="btn btn-primary" id="btnSalvarUnidadeCfg" onclick="salvarUnidadeConfig()" style="width:auto; padding:8px 16px;">💾 Adicionar Unidade</button>
+                    <button type="button" class="btn btn-primary" id="btnSalvarUnidadeCfg" onclick="salvarUnidadeConfig()" style="width:auto; padding:8px 16px;">💾 Adicionar Recipiente</button>
                 </div>
             </div>
 
@@ -1978,9 +1999,10 @@
                 <table class="erp-table">
                     <thead>
                         <tr>
-                            <th style="width:120px;">Sigla</th>
-                            <th>Descrição</th>
-                            <th style="text-align:right; width:150px;">Ações</th>
+                            <th style="width:90px;">Sigla</th>
+                            <th style="width:150px;">Recipiente / Nome</th>
+                            <th>Tamanhos Cadastrados</th>
+                            <th style="text-align:right; width:130px;">Ações</th>
                         </tr>
                     </thead>
                     <tbody id="tabelaCorpoUnidadesCfg"></tbody>
@@ -4056,20 +4078,22 @@
     const STORAGE_ENUM_CATEGORIAS = 'almox_enum_categorias_v1';
 
     const UNIDADES_PADRAO_ENUM = [
-        { sigla: 'UN', nome: 'Unidade' },
-        { sigla: 'CX', nome: 'Caixa' },
-        { sigla: 'PCT', nome: 'Pacote' },
-        { sigla: 'KG', nome: 'Quilograma' },
-        { sigla: 'G', nome: 'Grama' },
-        { sigla: 'L', nome: 'Litro' },
-        { sigla: 'ML', nome: 'Mililitro' },
-        { sigla: 'M', nome: 'Metro' },
-        { sigla: 'M2', nome: 'Metro Quadrado' },
-        { sigla: 'RL', nome: 'Rolo' },
-        { sigla: 'PAR', nome: 'Par' },
-        { sigla: 'FD', nome: 'Fardo' },
-        { sigla: 'GL', nome: 'Galão' },
-        { sigla: 'BD', nome: 'Balde' }
+        { sigla: 'UN', nome: 'Unidade', tamanhos: [] },
+        { sigla: 'BD', nome: 'Balde', tamanhos: ['18 Litros', '15 Litros', '10 Litros', '20 Litros'] },
+        { sigla: 'LT', nome: 'Lata', tamanhos: ['18 Litros', '3,6 Litros', '900 ml'] },
+        { sigla: 'SC', nome: 'Saco', tamanhos: ['20 Kg', '25 Kg', '50 Kg'] },
+        { sigla: 'CX', nome: 'Caixa', tamanhos: ['10 Unidades', '12 Unidades', '24 Unidades', '50 Unidades'] },
+        { sigla: 'GL', nome: 'Galão', tamanhos: ['5 Litros', '20 Litros'] },
+        { sigla: 'PCT', nome: 'Pacote', tamanhos: ['500 g', '1 Kg', '20 Kg', '100 Unidades'] },
+        { sigla: 'FD', nome: 'Fardo', tamanhos: ['10 Unidades', '12 Unidades', '30 Kg'] },
+        { sigla: 'RL', nome: 'Rolo', tamanhos: ['10 Metros', '50 Metros', '100 Metros'] },
+        { sigla: 'KG', nome: 'Quilograma', tamanhos: [] },
+        { sigla: 'G', nome: 'Grama', tamanhos: [] },
+        { sigla: 'L', nome: 'Litro', tamanhos: [] },
+        { sigla: 'ML', nome: 'Mililitro', tamanhos: [] },
+        { sigla: 'M', nome: 'Metro', tamanhos: [] },
+        { sigla: 'M2', nome: 'Metro Quadrado', tamanhos: [] },
+        { sigla: 'PAR', nome: 'Par', tamanhos: [] }
     ];
 
     const CATEGORIAS_PADRAO_ENUM = [
@@ -4086,15 +4110,108 @@
     let indiceEdicaoCategoriaCfg = -1;
     let indiceEdicaoUnidadeCfg = -1;
 
+    function normalizarListaTamanhos(tamanhos) {
+        if (!Array.isArray(tamanhos)) return [];
+        const vistos = new Set();
+        const out = [];
+        tamanhos.forEach(t => {
+            const limpo = String(t || '').trim();
+            const chave = limpo.toUpperCase();
+            if (limpo && !vistos.has(chave)) {
+                vistos.add(chave);
+                out.push(limpo);
+            }
+        });
+        return out;
+    }
+
+    function localizarRecipientePorTexto(texto) {
+        const limpo = String(texto || '').trim();
+        if (!limpo) return null;
+        const norm = normalizarTextoBusca(limpo);
+        return enumUnidades.find(u =>
+            u.sigla.toUpperCase() === limpo.toUpperCase() ||
+            normalizarTextoBusca(u.nome) === norm
+        ) || null;
+    }
+
+    function parsearUnidadeMedidaItem(valorBruto) {
+        const bruto = String(valorBruto || '').trim();
+        if (!bruto || bruto.toUpperCase() === 'UN' || normalizarTextoBusca(bruto) === 'unidade') {
+            return { tipo: 'UN', recipienteSigla: 'UN', tamanho: '' };
+        }
+
+        // Formato "Recipiente - Tamanho"
+        const idxTraco = bruto.indexOf(' - ');
+        if (idxTraco > 0) {
+            const parteRec = bruto.slice(0, idxTraco).trim();
+            const parteTam = bruto.slice(idxTraco + 3).trim();
+            const enc = localizarRecipientePorTexto(parteRec);
+            if (enc && enc.sigla.toUpperCase() !== 'UN') {
+                return { tipo: 'RECIPIENTE', recipienteSigla: enc.sigla, tamanho: parteTam };
+            }
+            return { tipo: 'RECIPIENTE', recipienteSigla: parteRec.toUpperCase(), recipienteNome: parteRec, tamanho: parteTam };
+        }
+
+        // Match exato por sigla ou nome
+        const exato = localizarRecipientePorTexto(bruto);
+        if (exato) {
+            if (exato.sigla.toUpperCase() === 'UN') {
+                return { tipo: 'UN', recipienteSigla: 'UN', tamanho: '' };
+            }
+            return { tipo: 'RECIPIENTE', recipienteSigla: exato.sigla, tamanho: '' };
+        }
+
+        // Formato legado separado por espaço, ex: "PCT 20KG", "BD 18L"
+        const idxEspaco = bruto.indexOf(' ');
+        if (idxEspaco > 0) {
+            const primeiro = bruto.slice(0, idxEspaco).trim();
+            const resto = bruto.slice(idxEspaco + 1).trim();
+            const enc = localizarRecipientePorTexto(primeiro);
+            if (enc && enc.sigla.toUpperCase() !== 'UN') {
+                return { tipo: 'RECIPIENTE', recipienteSigla: enc.sigla, tamanho: resto };
+            }
+        }
+
+        return { tipo: 'RECIPIENTE', recipienteSigla: bruto.toUpperCase(), recipienteNome: bruto, tamanho: '' };
+    }
+
     function inicializarEnumsPadrao() {
+        let precisouMigrarTamanhos = false;
         try {
             const rawUn = localStorage.getItem(STORAGE_ENUM_UNIDADES);
             if (rawUn) {
                 const parsed = JSON.parse(rawUn);
-                if (Array.isArray(parsed) && parsed.length > 0) enumUnidades = parsed;
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    enumUnidades = parsed.map(u => {
+                        const padrao = UNIDADES_PADRAO_ENUM.find(p => p.sigla.toUpperCase() === String(u.sigla || '').toUpperCase());
+                        if (!Array.isArray(u.tamanhos)) {
+                            precisouMigrarTamanhos = true;
+                            return {
+                                sigla: String(u.sigla || '').toUpperCase(),
+                                nome: String(u.nome || u.sigla || ''),
+                                tamanhos: padrao ? [...padrao.tamanhos] : []
+                            };
+                        }
+                        return {
+                            sigla: String(u.sigla || '').toUpperCase(),
+                            nome: String(u.nome || u.sigla || ''),
+                            tamanhos: normalizarListaTamanhos(u.tamanhos)
+                        };
+                    });
+                }
             }
         } catch (_) {}
-        if (enumUnidades.length === 0) enumUnidades = [...UNIDADES_PADRAO_ENUM];
+
+        if (enumUnidades.length === 0) {
+            enumUnidades = UNIDADES_PADRAO_ENUM.map(u => ({ ...u, tamanhos: [...u.tamanhos] }));
+        } else if (precisouMigrarTamanhos) {
+            UNIDADES_PADRAO_ENUM.forEach(p => {
+                if (!enumUnidades.some(u => u.sigla.toUpperCase() === p.sigla.toUpperCase())) {
+                    enumUnidades.push({ ...p, tamanhos: [...p.tamanhos] });
+                }
+            });
+        }
 
         try {
             const rawCat = localStorage.getItem(STORAGE_ENUM_CATEGORIAS);
@@ -4118,9 +4235,24 @@
 
     function sincronizarEnumsComItensExistentes(persistir = true) {
         (todosItens || []).forEach(it => {
-            const un = String(it["UNIDADE DE MEDIDA"] || it.unidade || '').trim().toUpperCase();
-            if (un && !enumUnidades.some(u => u.sigla.toUpperCase() === un)) {
-                enumUnidades.push({ sigla: un, nome: un });
+            const bruto = String(it["UNIDADE DE MEDIDA"] || it.unidade || '').trim();
+            if (bruto) {
+                const parsed = parsearUnidadeMedidaItem(bruto);
+                if (parsed.tipo === 'RECIPIENTE' && parsed.recipienteSigla) {
+                    let rec = enumUnidades.find(u => u.sigla.toUpperCase() === parsed.recipienteSigla.toUpperCase());
+                    if (!rec) {
+                        rec = {
+                            sigla: parsed.recipienteSigla.toUpperCase(),
+                            nome: parsed.recipienteNome || parsed.recipienteSigla,
+                            tamanhos: []
+                        };
+                        enumUnidades.push(rec);
+                    }
+                    if (!Array.isArray(rec.tamanhos)) rec.tamanhos = [];
+                    if (parsed.tamanho && !rec.tamanhos.some(t => t.toUpperCase() === parsed.tamanho.toUpperCase())) {
+                        rec.tamanhos.push(parsed.tamanho);
+                    }
+                }
             }
 
             const macro = String(it.macro_categoria || it.MACRO_CATEGORIA || 'Geral').trim() || 'Geral';
@@ -4139,23 +4271,125 @@
         if (persistir) salvarEnumsLocalStorage();
     }
 
-    function preencherSelectUnidadesItem(valorSelecionado = 'UN') {
-        const sel = document.getElementById('editItemUnidade');
-        if (!sel) return;
-        const alvo = String(valorSelecionado || 'UN').trim().toUpperCase();
-        if (alvo && !enumUnidades.some(u => u.sigla.toUpperCase() === alvo)) {
-            enumUnidades.unshift({ sigla: alvo, nome: alvo });
-            salvarEnumsLocalStorage();
-        }
-        sel.innerHTML = enumUnidades.map(u => {
+    function popularSelectRecipientesItem(siglaSelecionada = '') {
+        const selRec = document.getElementById('editItemRecipiente');
+        if (!selRec) return;
+        const recipientes = enumUnidades.filter(u => u.sigla.toUpperCase() !== 'UN');
+        selRec.innerHTML = `<option value="">Selecione o recipiente...</option>` + recipientes.map(u => {
             const label = u.nome && u.nome.toUpperCase() !== u.sigla.toUpperCase()
-                ? `${u.sigla} — ${u.nome}`
+                ? `${u.nome} (${u.sigla})`
                 : u.sigla;
             return `<option value="${u.sigla.replace(/"/g, '&quot;')}">${label}</option>`;
         }).join('');
-        sel.value = enumUnidades.some(u => u.sigla.toUpperCase() === alvo)
-            ? enumUnidades.find(u => u.sigla.toUpperCase() === alvo).sigla
-            : (enumUnidades[0]?.sigla || 'UN');
+
+        if (siglaSelecionada) {
+            const match = recipientes.find(u => u.sigla.toUpperCase() === String(siglaSelecionada).toUpperCase());
+            selRec.value = match ? match.sigla : '';
+        } else {
+            selRec.value = '';
+        }
+    }
+
+    function popularSelectTamanhosRecipienteItem(siglaRecipiente, tamanhoSelecionado = '') {
+        const selTam = document.getElementById('editItemTamanhoRecipiente');
+        const dica = document.getElementById('dicaTamanhoRecipiente');
+        const ast = document.getElementById('asteriscoTamanhoRecipiente');
+        if (!selTam) return;
+
+        const rec = enumUnidades.find(u => u.sigla.toUpperCase() === String(siglaRecipiente || '').toUpperCase());
+        if (!rec) {
+            selTam.innerHTML = `<option value="">Selecione um recipiente primeiro...</option>`;
+            selTam.disabled = true;
+            selTam.required = false;
+            if (ast) ast.style.display = 'none';
+            if (dica) dica.style.display = 'none';
+            return;
+        }
+
+        const tamanhos = normalizarListaTamanhos(rec.tamanhos || []);
+        if (tamanhoSelecionado && !tamanhos.some(t => t.toUpperCase() === tamanhoSelecionado.toUpperCase())) {
+            tamanhos.unshift(tamanhoSelecionado);
+        }
+
+        selTam.disabled = false;
+        if (tamanhos.length === 0) {
+            selTam.innerHTML = `<option value="">Sem tamanho cadastrado (usar apenas ${rec.nome || rec.sigla})</option>`;
+            selTam.required = false;
+            if (ast) ast.style.display = 'none';
+            if (dica) {
+                dica.innerText = 'Nenhum tamanho cadastrado para este recipiente. Cadastre em ⚙️ Configurações → Unidades.';
+                dica.style.display = 'block';
+            }
+        } else {
+            selTam.innerHTML = `<option value="">Selecione o tamanho...</option>` + tamanhos.map(t =>
+                `<option value="${t.replace(/"/g, '&quot;')}">${t}</option>`
+            ).join('');
+            selTam.required = true;
+            if (ast) ast.style.display = 'inline';
+            if (dica) dica.style.display = 'none';
+
+            if (tamanhoSelecionado) {
+                const matchTam = tamanhos.find(t => t.toUpperCase() === tamanhoSelecionado.toUpperCase());
+                selTam.value = matchTam || '';
+            } else {
+                selTam.value = '';
+            }
+        }
+    }
+
+    function aoMudarUnidadeOuRecipienteItem(origem) {
+        const selUn = document.getElementById('editItemUnidade');
+        const grupo = document.getElementById('grupoRecipienteTamanhoItem');
+        const selRec = document.getElementById('editItemRecipiente');
+        const selTam = document.getElementById('editItemTamanhoRecipiente');
+        if (!selUn || !grupo || !selRec || !selTam) return;
+
+        if (origem === 'unidade') {
+            if (selUn.value === 'UN') {
+                grupo.style.display = 'none';
+                selRec.required = false;
+                selTam.required = false;
+            } else {
+                grupo.style.display = 'grid';
+                popularSelectRecipientesItem(selRec.value);
+                selRec.required = true;
+                popularSelectTamanhosRecipienteItem(selRec.value, '');
+            }
+        } else if (origem === 'recipiente') {
+            popularSelectTamanhosRecipienteItem(selRec.value, '');
+        }
+    }
+
+    function preencherSelectUnidadesItem(valorSelecionado = 'UN') {
+        const selUn = document.getElementById('editItemUnidade');
+        const grupo = document.getElementById('grupoRecipienteTamanhoItem');
+        const selRec = document.getElementById('editItemRecipiente');
+        const selTam = document.getElementById('editItemTamanhoRecipiente');
+        if (!selUn) return;
+
+        const parsed = parsearUnidadeMedidaItem(valorSelecionado);
+        if (parsed.tipo === 'UN') {
+            selUn.value = 'UN';
+            if (grupo) grupo.style.display = 'none';
+            if (selRec) selRec.required = false;
+            if (selTam) selTam.required = false;
+            popularSelectRecipientesItem('');
+            popularSelectTamanhosRecipienteItem('', '');
+        } else {
+            if (!enumUnidades.some(u => u.sigla.toUpperCase() === parsed.recipienteSigla.toUpperCase())) {
+                enumUnidades.push({
+                    sigla: parsed.recipienteSigla.toUpperCase(),
+                    nome: parsed.recipienteNome || parsed.recipienteSigla,
+                    tamanhos: parsed.tamanho ? [parsed.tamanho] : []
+                });
+                salvarEnumsLocalStorage();
+            }
+            selUn.value = 'RECIPIENTE';
+            if (grupo) grupo.style.display = 'grid';
+            popularSelectRecipientesItem(parsed.recipienteSigla);
+            if (selRec) selRec.required = true;
+            popularSelectTamanhosRecipienteItem(parsed.recipienteSigla, parsed.tamanho);
+        }
     }
 
     function preencherSelectsCategoriasItem(macroSel = 'Geral', catSel = 'Geral', microSel = 'Geral') {
@@ -4373,12 +4607,32 @@
         `).join('');
     }
 
+    function mostrarErroUnidadeCfg(msg) {
+        const el = document.getElementById('msgErroUnidadeCfg');
+        if (!el) return;
+        if (msg) {
+            el.innerText = msg;
+            el.style.display = 'block';
+        } else {
+            el.innerText = '';
+            el.style.display = 'none';
+        }
+    }
+
     function limparFormUnidadeCfg() {
         indiceEdicaoUnidadeCfg = -1;
         document.getElementById('cfgUnidadeSiglaInput').value = '';
         document.getElementById('cfgUnidadeNomeInput').value = '';
-        document.getElementById('tituloFormUnidadeCfg').innerText = '➕ Nova Unidade de Medida';
-        document.getElementById('btnSalvarUnidadeCfg').innerText = '💾 Adicionar Unidade';
+        const tamInput = document.getElementById('cfgUnidadeTamanhosInput');
+        if (tamInput) {
+            tamInput.value = '';
+            tamInput.disabled = false;
+        }
+        const grupoTam = document.getElementById('grupoCfgTamanhosUnidade');
+        if (grupoTam) grupoTam.style.display = 'block';
+        mostrarErroUnidadeCfg('');
+        document.getElementById('tituloFormUnidadeCfg').innerText = '➕ Novo Recipiente / Unidade';
+        document.getElementById('btnSalvarUnidadeCfg').innerText = '💾 Adicionar Recipiente';
         document.getElementById('btnCancelarEditUnidade').style.display = 'none';
     }
 
@@ -4386,39 +4640,58 @@
         const un = enumUnidades[idx];
         if (!un) return;
         indiceEdicaoUnidadeCfg = idx;
+        mostrarErroUnidadeCfg('');
         document.getElementById('cfgUnidadeSiglaInput').value = un.sigla;
         document.getElementById('cfgUnidadeNomeInput').value = un.nome;
-        document.getElementById('tituloFormUnidadeCfg').innerText = '✏️ Alterar Unidade de Medida';
+        const tamInput = document.getElementById('cfgUnidadeTamanhosInput');
+        const grupoTam = document.getElementById('grupoCfgTamanhosUnidade');
+        const ehUn = un.sigla.toUpperCase() === 'UN';
+        if (tamInput) {
+            tamInput.value = ehUn ? '' : normalizarListaTamanhos(un.tamanhos || []).join(', ');
+            tamInput.disabled = ehUn;
+        }
+        if (grupoTam) {
+            grupoTam.style.display = ehUn ? 'none' : 'block';
+        }
+        document.getElementById('tituloFormUnidadeCfg').innerText = ehUn ? '✏️ Editar Unidade Padrão (UN)' : `✏️ Editar Recipiente (${un.nome})`;
         document.getElementById('btnSalvarUnidadeCfg').innerText = '💾 Salvar Alteração';
         document.getElementById('btnCancelarEditUnidade').style.display = 'inline-flex';
     }
 
     async function salvarUnidadeConfig() {
         if (!usuarioLogado) return;
+        mostrarErroUnidadeCfg('');
         const sigla = document.getElementById('cfgUnidadeSiglaInput').value.trim().toUpperCase();
         const nome = document.getElementById('cfgUnidadeNomeInput').value.trim() || sigla;
+        const tamBruto = (document.getElementById('cfgUnidadeTamanhosInput')?.value || '').trim();
+        const tamanhos = sigla === 'UN'
+            ? []
+            : normalizarListaTamanhos(tamBruto.split(',').map(s => s.trim()).filter(Boolean));
 
-        if (!sigla) return alert('Informe a sigla da unidade de medida.');
+        if (!sigla) return mostrarErroUnidadeCfg('Informe a sigla do recipiente ou unidade.');
 
         if (indiceEdicaoUnidadeCfg >= 0 && enumUnidades[indiceEdicaoUnidadeCfg]) {
             const anterior = enumUnidades[indiceEdicaoUnidadeCfg];
-            enumUnidades[indiceEdicaoUnidadeCfg] = { sigla, nome };
+            enumUnidades[indiceEdicaoUnidadeCfg] = { sigla, nome, tamanhos };
 
             if (anterior.sigla !== sigla) {
-                const itensAfetados = todosItens.filter(it =>
-                    String(it["UNIDADE DE MEDIDA"] || it.unidade || '').trim().toUpperCase() === anterior.sigla.toUpperCase()
-                );
+                const itensAfetados = todosItens.filter(it => {
+                    const p = parsearUnidadeMedidaItem(it["UNIDADE DE MEDIDA"] || it.unidade || '');
+                    return p.recipienteSigla.toUpperCase() === anterior.sigla.toUpperCase();
+                });
                 for (const it of itensAfetados) {
-                    await supabaseClient.from('bens').update({ "UNIDADE DE MEDIDA": sigla }).eq('id', it.id);
-                    it["UNIDADE DE MEDIDA"] = sigla;
-                    it.unidade = sigla;
+                    const p = parsearUnidadeMedidaItem(it["UNIDADE DE MEDIDA"] || it.unidade || '');
+                    const novoValor = p.tipo === 'UN' ? 'UN' : (p.tamanho ? `${nome} - ${p.tamanho}` : nome);
+                    await supabaseClient.from('bens').update({ "UNIDADE DE MEDIDA": novoValor }).eq('id', it.id);
+                    it["UNIDADE DE MEDIDA"] = novoValor;
+                    it.unidade = novoValor;
                 }
             }
         } else {
             if (enumUnidades.some(u => u.sigla.toUpperCase() === sigla)) {
-                return alert(`A unidade "${sigla}" já está cadastrada.`);
+                return mostrarErroUnidadeCfg(`O recipiente/unidade "${sigla}" já está cadastrado.`);
             }
-            enumUnidades.push({ sigla, nome });
+            enumUnidades.push({ sigla, nome, tamanhos });
         }
 
         salvarEnumsLocalStorage();
@@ -4430,20 +4703,24 @@
 
     async function excluirUnidadeConfig(idx) {
         if (!usuarioLogado) return;
+        mostrarErroUnidadeCfg('');
         const un = enumUnidades[idx];
         if (!un) return;
+        if (un.sigla.toUpperCase() === 'UN') {
+            return mostrarErroUnidadeCfg('A unidade padrão "UN" não pode ser removida.');
+        }
         if (enumUnidades.length <= 1) {
-            return alert('É necessário manter ao menos uma unidade de medida cadastrada.');
+            return mostrarErroUnidadeCfg('É necessário manter ao menos uma unidade de medida cadastrada.');
         }
 
-        const emUso = todosItens.some(it =>
-            String(it["UNIDADE DE MEDIDA"] || it.unidade || '').trim().toUpperCase() === un.sigla.toUpperCase()
-        );
+        const emUso = todosItens.some(it => {
+            const p = parsearUnidadeMedidaItem(it["UNIDADE DE MEDIDA"] || it.unidade || '');
+            return p.recipienteSigla.toUpperCase() === un.sigla.toUpperCase();
+        });
         if (emUso) {
-            return alert(`Não é possível excluir a unidade "${un.sigla}": existem itens utilizando-a.`);
+            return mostrarErroUnidadeCfg(`Não é possível excluir "${un.nome}": existem itens utilizando este recipiente.`);
         }
 
-        if (!confirm(`Excluir a unidade de medida "${un.sigla}"?`)) return;
         enumUnidades.splice(idx, 1);
         salvarEnumsLocalStorage();
         if (indiceEdicaoUnidadeCfg === idx) limparFormUnidadeCfg();
@@ -4454,19 +4731,29 @@
         const tbody = document.getElementById('tabelaCorpoUnidadesCfg');
         if (!tbody) return;
         if (enumUnidades.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:20px; color:var(--muted);">Nenhuma unidade cadastrada.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--muted);">Nenhum recipiente cadastrado.</td></tr>`;
             return;
         }
-        tbody.innerHTML = enumUnidades.map((u, idx) => `
+        tbody.innerHTML = enumUnidades.map((u, idx) => {
+            const ehUn = u.sigla.toUpperCase() === 'UN';
+            const tams = normalizarListaTamanhos(u.tamanhos || []);
+            const tamanhosHtml = ehUn
+                ? `<span style="color:var(--muted); font-size:0.78rem;">Unidade padrão (sem recipiente)</span>`
+                : (tams.length > 0
+                    ? tams.map(t => `<span style="display:inline-block; background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; border-radius:999px; padding:2px 8px; font-size:0.74rem; font-weight:600; margin:2px 4px 2px 0;">${t}</span>`).join('')
+                    : `<span style="color:var(--muted); font-size:0.78rem;">Nenhum tamanho cadastrado</span>`);
+            return `
             <tr>
                 <td><code><b>${u.sigla}</b></code></td>
-                <td>${u.nome}</td>
+                <td><b>${u.nome}</b></td>
+                <td>${tamanhosHtml}</td>
                 <td style="text-align:right; white-space:nowrap;">
                     <button type="button" class="btn" style="padding:4px 8px; font-size:0.75rem;" onclick="prepararEdicaoUnidadeCfg(${idx})">✏️ Editar</button>
-                    <button type="button" class="btn" style="padding:4px 8px; font-size:0.75rem; color:var(--danger); border-color:#fecaca;" onclick="excluirUnidadeConfig(${idx})">🗑️</button>
+                    ${ehUn ? '' : `<button type="button" class="btn" style="padding:4px 8px; font-size:0.75rem; color:var(--danger); border-color:#fecaca;" onclick="excluirUnidadeConfig(${idx})">🗑️</button>`}
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
     }
 
     let fotosExistentesModalAdmin = [];
@@ -5368,7 +5655,16 @@
         try {
             const idExistente = document.getElementById('editItemId').value.trim();
             const codigo = document.getElementById('editItemCodigo').value.trim();
-            const unidade = document.getElementById('editItemUnidade').value.trim().toUpperCase() || 'UN';
+            const tipoUnidade = document.getElementById('editItemUnidade').value.trim().toUpperCase() || 'UN';
+            let unidade = 'UN';
+            if (tipoUnidade !== 'UN') {
+                const siglaRec = (document.getElementById('editItemRecipiente')?.value || '').trim();
+                const tamanhoRec = (document.getElementById('editItemTamanhoRecipiente')?.value || '').trim();
+                const recObj = enumUnidades.find(u => u.sigla.toUpperCase() === siglaRec.toUpperCase());
+                const nomeRec = recObj ? (recObj.nome || recObj.sigla) : siglaRec;
+                if (!nomeRec) throw new Error('Selecione o recipiente do item.');
+                unidade = tamanhoRec ? `${nomeRec} - ${tamanhoRec}` : nomeRec;
+            }
             const produto = document.getElementById('editItemProduto').value.trim();
             const quantidade = parseNumeroBR(document.getElementById('editItemQtd').value);
             const validadeInput = document.getElementById('editItemValidade').value.trim();
