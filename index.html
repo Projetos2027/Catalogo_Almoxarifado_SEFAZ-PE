@@ -4098,11 +4098,65 @@
 
     const CATEGORIAS_PADRAO_ENUM = [
         { macro: 'Geral', categoria: 'Geral', micro: 'Geral' },
-        { macro: 'Engenharia', categoria: 'Elétrica', micro: 'Disjuntor' },
-        { macro: 'Engenharia', categoria: 'Hidráulica', micro: 'Conexão' },
-        { macro: 'Administrativo', categoria: 'Expediente', micro: 'Papelaria' },
-        { macro: 'Limpeza e Conservação', categoria: 'Higiene', micro: 'Desinfetante' },
-        { macro: 'Informática', categoria: 'Periféricos', micro: 'Cabos e Adaptadores' }
+
+        // Construção Civil e Manutenção Predial
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Ferragens e Fixação', micro: 'Fechadura e Ferrolhos' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Ferragens e Fixação', micro: 'Parafuso e bucha' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Ferragens e Fixação', micro: 'Dobradiças e Trincos' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Ferragens e Fixação', micro: 'Pregos e Rebites' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Pintura e Acabamento', micro: 'Tintas e Vernizes' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Pintura e Acabamento', micro: 'Massas e Seladores' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Pintura e Acabamento', micro: 'Pincéis, Rolos e Lixas' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Pintura e Acabamento', micro: 'Solventes e Aguarrás' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Alvenaria e Estrutural', micro: 'Cimento, Argamassa e Rejunte' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Alvenaria e Estrutural', micro: 'Impermeabilizantes' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Alvenaria e Estrutural', micro: 'Madeiras e Compensados' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Vidraçaria e Esquadrias', micro: 'Vidros e Espelhos' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Vidraçaria e Esquadrias', micro: 'Perfis e Guarnições de Alumínio' },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Vidraçaria e Esquadrias', micro: 'Silicones e Vedantes' },
+
+        // Material Elétrico e Iluminação
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Instalação Elétrica e Proteção', micro: 'Tomadas e Conectores' },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Instalação Elétrica e Proteção', micro: 'Interruptores e Placas' },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Instalação Elétrica e Proteção', micro: 'Disjuntores e Fusíveis' },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Instalação Elétrica e Proteção', micro: 'Quadros de Distribuição' },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Cabos, Fios e Conduítes', micro: 'Fios e Cabos Flexíveis' },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Cabos, Fios e Conduítes', micro: 'Eletrodutos e Canaletas' },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Cabos, Fios e Conduítes', micro: 'Fitas Isolantes e Terminais' },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Iluminação', micro: 'Lâmpadas LED' },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Iluminação', micro: 'Luminárias e Refletores' },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Iluminação', micro: 'Reatores e Sensores de Presença' },
+
+        // Material Hidráulico e Instalações Sanitárias
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Tubulações e Conexões', micro: 'Tubos PVC (Água Fria / Esgoto)' },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Tubulações e Conexões', micro: 'Joelhos, Tês e Luvas' },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Tubulações e Conexões', micro: 'Adesivos e Veda-Rosca' },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Registros, Torneiras e Válvulas', micro: 'Torneiras e Misturadores' },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Registros, Torneiras e Válvulas', micro: 'Registros de Gaveta e Pressão' },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Registros, Torneiras e Válvulas', micro: 'Válvulas de Descarga e Boias' },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Louças e Metais Sanitários', micro: 'Sifões e Engates Flexíveis' },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Louças e Metais Sanitários', micro: 'Assentos Sanitários' },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Louças e Metais Sanitários', micro: 'Ralos e Grelhas' },
+
+        // Administrativo
+        { macro: 'Administrativo', categoria: 'Papelaria e Expediente', micro: 'Papéis e Envelopes' },
+        { macro: 'Administrativo', categoria: 'Papelaria e Expediente', micro: 'Canetas, Lápis e Marcadores' },
+        { macro: 'Administrativo', categoria: 'Papelaria e Expediente', micro: 'Pastas, Grampos e Clipes' },
+        { macro: 'Administrativo', categoria: 'Papelaria e Expediente', micro: 'Fitas Adesivas e Colas' },
+        { macro: 'Administrativo', categoria: 'Informática e Periféricos', micro: 'Cabos e Adaptadores' },
+        { macro: 'Administrativo', categoria: 'Informática e Periféricos', micro: 'Mouses, Teclados e Pilhas' },
+        { macro: 'Administrativo', categoria: 'Informática e Periféricos', micro: 'Toners e Cartuchos' },
+
+        // Limpeza, Higiene e Descartáveis
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Higiene Pessoal', micro: 'Sabonete líquido' },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Higiene Pessoal', micro: 'Papel Higiênico e Papel Toalha' },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Higiene Pessoal', micro: 'Álcool em Gel' },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Limpeza Pesada e Conservação', micro: 'Desinfetantes e Detergentes' },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Limpeza Pesada e Conservação', micro: 'Água Sanitária e Cloro' },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Limpeza Pesada e Conservação', micro: 'Vassouras, Rodos e Panos' },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Descartáveis e Copa', micro: 'Copos e Guardanapos' },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Descartáveis e Copa', micro: 'Sacos para Lixo' },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Descartáveis e Copa', micro: 'Café, Açúcar e Filtros' }
     ];
 
     let enumUnidades = [];
@@ -4220,7 +4274,18 @@
                 if (Array.isArray(parsed) && parsed.length > 0) enumCategorias = parsed;
             }
         } catch (_) {}
-        if (enumCategorias.length === 0) enumCategorias = [...CATEGORIAS_PADRAO_ENUM];
+        if (enumCategorias.length === 0) {
+            enumCategorias = CATEGORIAS_PADRAO_ENUM.map(c => ({ ...c }));
+        } else {
+            CATEGORIAS_PADRAO_ENUM.forEach(p => {
+                const existe = enumCategorias.some(c =>
+                    normalizarTextoBusca(c.macro) === normalizarTextoBusca(p.macro) &&
+                    normalizarTextoBusca(c.categoria) === normalizarTextoBusca(p.categoria) &&
+                    normalizarTextoBusca(c.micro) === normalizarTextoBusca(p.micro)
+                );
+                if (!existe) enumCategorias.push({ ...p });
+            });
+        }
 
         sincronizarEnumsComItensExistentes(false);
         salvarEnumsLocalStorage();
