@@ -1930,37 +1930,43 @@
             <button type="button" class="btn" id="tabCfgUnidades" onclick="alternarAbaConfig('unidades')">📏 Unidades de Medida</button>
         </div>
 
-        <!-- Aba Categorias -->
+        <!-- Aba Categorias (Navegação em Cascata por ENUM) -->
         <div id="painelCfgCategorias">
             <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:16px;">
-                <h3 style="font-size:0.92rem; margin-bottom:10px;" id="tituloFormCategoriaCfg">➕ Nova Categoria</h3>
+                <h3 style="font-size:0.92rem; margin-bottom:10px;" id="tituloFormCategoriaCfg">🗂️ Selecionar Macro / Categoria e Adicionar Microcategoria</h3>
                 <div class="form-grid-3">
                     <div class="form-group" style="margin-bottom:0;">
-                        <label>MACRO CATEGORIA *</label>
-                        <input type="text" id="cfgMacroInput" placeholder="Ex: Engenharia">
+                        <label>1. MACRO CATEGORIA (ENUM) *</label>
+                        <select id="cfgMacroSelect" onchange="aoSelecionarMacroCfg()"></select>
+                        <input type="text" id="cfgMacroInput" placeholder="Digite a nova Macro Categoria" style="display:none; margin-top:6px;">
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
-                        <label>CATEGORIA *</label>
-                        <input type="text" id="cfgCategoriaInput" placeholder="Ex: Elétrica">
+                        <label>2. CATEGORIA (ENUM) *</label>
+                        <select id="cfgCategoriaSelect" onchange="aoSelecionarCategoriaCfg()"></select>
+                        <input type="text" id="cfgCategoriaInput" placeholder="Digite a nova Categoria" style="display:none; margin-top:6px;">
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
-                        <label>MICRO CATEGORIA *</label>
-                        <input type="text" id="cfgMicroInput" placeholder="Ex: Disjuntor">
+                        <label>3. MICRO CATEGORIA *</label>
+                        <input type="text" id="cfgMicroInput" placeholder="Ex: Disjuntor, Fechadura...">
                     </div>
                 </div>
+                <div id="msgErroCategoriaCfg" style="display:none; color:var(--danger); font-size:0.82rem; margin-top:8px; font-weight:600;"></div>
                 <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
                     <button type="button" class="btn" id="btnCancelarEditCategoria" onclick="limparFormCategoriaCfg()" style="display:none;">Cancelar Edição</button>
-                    <button type="button" class="btn btn-primary" id="btnSalvarCategoriaCfg" onclick="salvarCategoriaConfig()" style="width:auto; padding:8px 16px;">💾 Adicionar Categoria</button>
+                    <button type="button" class="btn btn-primary" id="btnSalvarCategoriaCfg" onclick="salvarCategoriaConfig()" style="width:auto; padding:8px 16px;">💾 Adicionar Microcategoria</button>
                 </div>
             </div>
 
-            <div class="erp-table-container" style="max-height: 320px; margin-top:0;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                <span id="resumoFiltroCategoriasCfg" style="font-size:0.84rem; color:var(--muted); font-weight:600;"></span>
+                <button type="button" class="btn" id="btnAutoClassificarPendentes" onclick="abrirPreviewAutoClassificacao()" style="font-size:0.8rem; padding:6px 12px; background:#eff6ff; color:var(--primary); border-color:#bfdbfe; font-weight:600;">🪄 Classificar "Geral" / "A Definir"</button>
+            </div>
+
+            <div class="erp-table-container" style="max-height: 300px; margin-top:0;">
                 <table class="erp-table">
                     <thead>
                         <tr>
-                            <th>Macro Categoria</th>
-                            <th>Categoria</th>
-                            <th>Micro Categoria</th>
+                            <th>Microcategorias cadastradas nesta Categoria</th>
                             <th style="text-align:right; width:150px;">Ações</th>
                         </tr>
                     </thead>
@@ -2008,6 +2014,35 @@
                     <tbody id="tabelaCorpoUnidadesCfg"></tbody>
                 </table>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Auto-Classificação de Itens Pendentes (Geral / A Definir) -->
+<div class="modal-overlay" id="modalAutoClassificarPendentes" style="z-index: 1300;">
+    <div class="modal modal-large" style="max-width: 900px;">
+        <div class="modal-header">
+            <h2>🪄 Classificação Automática ("Geral" e "A Definir")</h2>
+            <button class="close-btn" onclick="fecharModalAutoClassificacao()">&times;</button>
+        </div>
+        <p id="resumoAutoClassificacao" style="font-size:0.88rem; color:var(--muted); margin-bottom:12px;"></p>
+        <div class="erp-table-container" style="max-height: 380px; margin-top:0;">
+            <table class="erp-table">
+                <thead>
+                    <tr>
+                        <th style="width:36px;"><input type="checkbox" id="chkTodosAutoClassif" checked onchange="alternarTodosAutoClassif(this.checked)"></th>
+                        <th>Produto</th>
+                        <th>Atual</th>
+                        <th>Nova Classificação (Macro &gt; Categoria &gt; Micro)</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelaCorpoAutoClassif"></tbody>
+            </table>
+        </div>
+        <div id="statusAutoClassif" style="display:none; margin-top:10px; font-size:0.85rem; font-weight:600; color:var(--primary);"></div>
+        <div class="modal-footer" style="margin-top:14px;">
+            <button type="button" class="btn" onclick="fecharModalAutoClassificacao()">Fechar</button>
+            <button type="button" class="btn btn-primary" id="btnAplicarAutoClassif" onclick="aplicarAutoClassificacaoSupabase()">✅ Aplicar Selecionados no Banco</button>
         </div>
     </div>
 </div>
@@ -4557,13 +4592,109 @@
         }
     }
 
+    function mostrarErroCategoriaCfg(msg) {
+        const el = document.getElementById('msgErroCategoriaCfg');
+        if (!el) return;
+        if (msg) {
+            el.innerText = msg;
+            el.style.display = 'block';
+        } else {
+            el.innerText = '';
+            el.style.display = 'none';
+        }
+    }
+
+    function popularSelectMacroCfg(macroPreferida = null) {
+        const selMacro = document.getElementById('cfgMacroSelect');
+        const inpMacro = document.getElementById('cfgMacroInput');
+        if (!selMacro || !inpMacro) return;
+
+        const macros = [...new Set(enumCategorias.map(c => c.macro))];
+        const atual = macroPreferida && macros.includes(macroPreferida)
+            ? macroPreferida
+            : (macros.includes(selMacro.value) ? selMacro.value : (macros[0] || '__NOVA__'));
+
+        selMacro.innerHTML = macros.map(m => `<option value="${m.replace(/"/g, '&quot;')}">${m}</option>`).join('') +
+            `<option value="__NOVA__">+ Nova Macro Categoria...</option>`;
+        selMacro.value = atual;
+
+        if (selMacro.value === '__NOVA__') {
+            inpMacro.style.display = 'block';
+        } else {
+            inpMacro.style.display = 'none';
+            inpMacro.value = '';
+        }
+    }
+
+    function popularSelectCategoriaCfg(catPreferida = null) {
+        const selMacro = document.getElementById('cfgMacroSelect');
+        const selCat = document.getElementById('cfgCategoriaSelect');
+        const inpCat = document.getElementById('cfgCategoriaInput');
+        if (!selMacro || !selCat || !inpCat) return;
+
+        const macroAtual = selMacro.value;
+        const cats = macroAtual === '__NOVA__'
+            ? []
+            : [...new Set(enumCategorias.filter(c => c.macro === macroAtual).map(c => c.categoria))];
+
+        const atual = catPreferida && cats.includes(catPreferida)
+            ? catPreferida
+            : (cats.includes(selCat.value) ? selCat.value : (cats[0] || '__NOVA__'));
+
+        selCat.innerHTML = cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('') +
+            `<option value="__NOVA__">+ Nova Categoria...</option>`;
+        selCat.value = atual;
+
+        if (selCat.value === '__NOVA__') {
+            inpCat.style.display = 'block';
+        } else {
+            inpCat.style.display = 'none';
+            inpCat.value = '';
+        }
+    }
+
+    function aoSelecionarMacroCfg() {
+        mostrarErroCategoriaCfg('');
+        const selMacro = document.getElementById('cfgMacroSelect');
+        const inpMacro = document.getElementById('cfgMacroInput');
+        if (!selMacro || !inpMacro) return;
+        if (selMacro.value === '__NOVA__') {
+            inpMacro.style.display = 'block';
+            inpMacro.focus();
+        } else {
+            inpMacro.style.display = 'none';
+            inpMacro.value = '';
+        }
+        popularSelectCategoriaCfg(null);
+        renderizarTabelaCategoriasConfig();
+    }
+
+    function aoSelecionarCategoriaCfg() {
+        mostrarErroCategoriaCfg('');
+        const selCat = document.getElementById('cfgCategoriaSelect');
+        const inpCat = document.getElementById('cfgCategoriaInput');
+        if (!selCat || !inpCat) return;
+        if (selCat.value === '__NOVA__') {
+            inpCat.style.display = 'block';
+            inpCat.focus();
+        } else {
+            inpCat.style.display = 'none';
+            inpCat.value = '';
+        }
+        renderizarTabelaCategoriasConfig();
+    }
+
     function limparFormCategoriaCfg() {
         indiceEdicaoCategoriaCfg = -1;
-        document.getElementById('cfgMacroInput').value = '';
-        document.getElementById('cfgCategoriaInput').value = '';
+        mostrarErroCategoriaCfg('');
+        const macroInicial = (typeof macroSelecionadaSidebar !== 'undefined' && macroSelecionadaSidebar && enumCategorias.some(c => c.macro === macroSelecionadaSidebar))
+            ? macroSelecionadaSidebar
+            : null;
+        popularSelectMacroCfg(macroInicial);
+        popularSelectCategoriaCfg(null);
         document.getElementById('cfgMicroInput').value = '';
-        document.getElementById('tituloFormCategoriaCfg').innerText = '➕ Nova Categoria';
-        document.getElementById('btnSalvarCategoriaCfg').innerText = '💾 Adicionar Categoria';
+        document.getElementById('tituloFormCategoriaCfg').innerText = '🗂️ Selecionar Macro / Categoria e Adicionar Microcategoria';
+        document.getElementById('btnSalvarCategoriaCfg').innerText = '💾 Adicionar Microcategoria';
         document.getElementById('btnCancelarEditCategoria').style.display = 'none';
     }
 
@@ -4571,22 +4702,31 @@
         const item = enumCategorias[idx];
         if (!item) return;
         indiceEdicaoCategoriaCfg = idx;
-        document.getElementById('cfgMacroInput').value = item.macro;
-        document.getElementById('cfgCategoriaInput').value = item.categoria;
+        mostrarErroCategoriaCfg('');
+        popularSelectMacroCfg(item.macro);
+        popularSelectCategoriaCfg(item.categoria);
         document.getElementById('cfgMicroInput').value = item.micro;
-        document.getElementById('tituloFormCategoriaCfg').innerText = '✏️ Alterar Categoria';
+        document.getElementById('tituloFormCategoriaCfg').innerText = '✏️ Alterar Microcategoria';
         document.getElementById('btnSalvarCategoriaCfg').innerText = '💾 Salvar Alteração';
         document.getElementById('btnCancelarEditCategoria').style.display = 'inline-flex';
+        document.getElementById('cfgMicroInput').focus();
     }
 
     async function salvarCategoriaConfig() {
         if (!usuarioLogado) return;
-        const macro = document.getElementById('cfgMacroInput').value.trim();
-        const categoria = document.getElementById('cfgCategoriaInput').value.trim();
+        mostrarErroCategoriaCfg('');
+        const selMacro = document.getElementById('cfgMacroSelect');
+        const selCat = document.getElementById('cfgCategoriaSelect');
+        const macro = (selMacro && selMacro.value !== '__NOVA__')
+            ? selMacro.value.trim()
+            : document.getElementById('cfgMacroInput').value.trim();
+        const categoria = (selCat && selCat.value !== '__NOVA__')
+            ? selCat.value.trim()
+            : document.getElementById('cfgCategoriaInput').value.trim();
         const micro = document.getElementById('cfgMicroInput').value.trim();
 
         if (!macro || !categoria || !micro) {
-            return alert('Preencha Macro Categoria, Categoria e Micro Categoria.');
+            return mostrarErroCategoriaCfg('Selecione ou informe Macro Categoria, Categoria e Microcategoria.');
         }
 
         if (indiceEdicaoCategoriaCfg >= 0 && enumCategorias[indiceEdicaoCategoriaCfg]) {
@@ -4615,13 +4755,19 @@
                 normalizarTextoBusca(c.micro) === normalizarTextoBusca(micro)
             );
             if (duplicada) {
-                return alert('Essa combinação de Macro, Categoria e Micro já existe.');
+                return mostrarErroCategoriaCfg(`A microcategoria "${micro}" já existe em ${macro} > ${categoria}.`);
             }
             enumCategorias.push({ macro, categoria, micro });
         }
 
         salvarEnumsLocalStorage();
-        limparFormCategoriaCfg();
+        indiceEdicaoCategoriaCfg = -1;
+        popularSelectMacroCfg(macro);
+        popularSelectCategoriaCfg(categoria);
+        document.getElementById('cfgMicroInput').value = '';
+        document.getElementById('tituloFormCategoriaCfg').innerText = '🗂️ Selecionar Macro / Categoria e Adicionar Microcategoria';
+        document.getElementById('btnSalvarCategoriaCfg').innerText = '💾 Adicionar Microcategoria';
+        document.getElementById('btnCancelarEditCategoria').style.display = 'none';
         renderizarTabelaCategoriasConfig();
         atualizarSidebarMacroCategorias();
         filtrarItens();
@@ -4630,10 +4776,11 @@
 
     async function excluirCategoriaConfig(idx) {
         if (!usuarioLogado) return;
+        mostrarErroCategoriaCfg('');
         const item = enumCategorias[idx];
         if (!item) return;
         if (enumCategorias.length <= 1) {
-            return alert('É necessário manter ao menos uma categoria cadastrada.');
+            return mostrarErroCategoriaCfg('É necessário manter ao menos uma categoria cadastrada.');
         }
 
         const emUso = todosItens.some(it =>
@@ -4642,34 +4789,246 @@
             (it.micro_categoria || it.MICRO_CATEGORIA || 'Geral') === item.micro
         );
         if (emUso) {
-            return alert('Não é possível excluir: existem itens do catálogo utilizando esta categoria.');
+            return mostrarErroCategoriaCfg(`Não é possível excluir "${item.micro}": existem itens do catálogo utilizando esta microcategoria.`);
         }
 
-        if (!confirm(`Excluir a categoria "${item.macro} > ${item.categoria} > ${item.micro}"?`)) return;
+        const macroAtual = item.macro;
+        const catAtual = item.categoria;
         enumCategorias.splice(idx, 1);
         salvarEnumsLocalStorage();
         if (indiceEdicaoCategoriaCfg === idx) limparFormCategoriaCfg();
+        popularSelectMacroCfg(macroAtual);
+        popularSelectCategoriaCfg(catAtual);
         renderizarTabelaCategoriasConfig();
     }
 
     function renderizarTabelaCategoriasConfig() {
         const tbody = document.getElementById('tabelaCorpoCategoriasCfg');
+        const resumo = document.getElementById('resumoFiltroCategoriasCfg');
+        const selMacro = document.getElementById('cfgMacroSelect');
+        const selCat = document.getElementById('cfgCategoriaSelect');
         if (!tbody) return;
-        if (enumCategorias.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--muted);">Nenhuma categoria cadastrada.</td></tr>`;
+
+        const macroAtual = selMacro ? selMacro.value : '';
+        const catAtual = selCat ? selCat.value : '';
+
+        if (!macroAtual || macroAtual === '__NOVA__' || !catAtual || catAtual === '__NOVA__') {
+            if (resumo) resumo.innerText = 'Digite o nome acima e adicione a primeira microcategoria.';
+            tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; padding:20px; color:var(--muted);">Selecione uma Macro Categoria e uma Categoria existentes para listar suas microcategorias.</td></tr>`;
             return;
         }
-        tbody.innerHTML = enumCategorias.map((c, idx) => `
+
+        const filtradas = enumCategorias
+            .map((c, idx) => ({ ...c, idx }))
+            .filter(c => c.macro === macroAtual && c.categoria === catAtual);
+
+        if (resumo) {
+            resumo.innerText = `${macroAtual} > ${catAtual} (${filtradas.length} microcategoria${filtradas.length === 1 ? '' : 's'})`;
+        }
+
+        if (filtradas.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; padding:20px; color:var(--muted);">Nenhuma microcategoria cadastrada nesta categoria.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtradas.map(c => `
             <tr>
-                <td><b>${c.macro}</b></td>
-                <td>${c.categoria}</td>
-                <td>${c.micro}</td>
+                <td><b>${c.micro}</b></td>
                 <td style="text-align:right; white-space:nowrap;">
-                    <button type="button" class="btn" style="padding:4px 8px; font-size:0.75rem;" onclick="prepararEdicaoCategoriaCfg(${idx})">✏️ Editar</button>
-                    <button type="button" class="btn" style="padding:4px 8px; font-size:0.75rem; color:var(--danger); border-color:#fecaca;" onclick="excluirCategoriaConfig(${idx})">🗑️</button>
+                    <button type="button" class="btn" style="padding:4px 8px; font-size:0.75rem;" onclick="prepararEdicaoCategoriaCfg(${c.idx})">✏️ Editar</button>
+                    <button type="button" class="btn" style="padding:4px 8px; font-size:0.75rem; color:var(--danger); border-color:#fecaca;" onclick="excluirCategoriaConfig(${c.idx})">🗑️</button>
                 </td>
             </tr>
         `).join('');
+    }
+
+    const REGRAS_AUTO_CLASSIFICACAO = [
+        // Construção Civil e Manutenção Predial
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Ferragens e Fixação', micro: 'Fechadura e Ferrolhos', termos: ['FECHADURA', 'FERROLHO', 'CADEADO', 'CILINDRO', 'MAÇANETA', 'MACANETA'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Ferragens e Fixação', micro: 'Parafuso e bucha', termos: ['PARAFUSO', 'BUCHA', 'ARRUELA', 'PORCA', 'CHUMBADOR'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Ferragens e Fixação', micro: 'Dobradiças e Trincos', termos: ['DOBRADICA', 'DOBRADIÇA', 'TRINCO', 'CREMONA', 'PUXADOR', 'MOLA AEREA'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Ferragens e Fixação', micro: 'Pregos e Rebites', termos: ['PREGO', 'REBITE', 'GRAMPO', 'CANTONEIRA'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Pintura e Acabamento', micro: 'Tintas e Vernizes', termos: ['TINTA', 'VERNIZ', 'ESMALTE', 'LATEX', 'ACRILICA', 'ZARCÃO', 'ZARCAO'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Pintura e Acabamento', micro: 'Massas e Seladores', termos: ['MASSA CORRIDA', 'MASSA ACRILICA', 'SELADOR', 'FUNDO PREPARADOR', 'GESSO'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Pintura e Acabamento', micro: 'Pincéis, Rolos e Lixas', termos: ['PINCEL', 'TRINCHA', 'ROLO DE LA', 'ROLO PINTURA', 'LIXA', 'BANDEJA PINTURA'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Pintura e Acabamento', micro: 'Solventes e Aguarrás', termos: ['SOLVENTE', 'AGUARRAS', 'THINNER', 'REMOVEDOR'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Alvenaria e Estrutural', micro: 'Cimento, Argamassa e Rejunte', termos: ['CIMENTO', 'ARGAMASSA', 'REJUNTE', 'CAL', 'AREIA', 'BRITA', 'TIJOLO', 'BLOCO'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Alvenaria e Estrutural', micro: 'Impermeabilizantes', termos: ['IMPERMEABILIZANTE', 'VEDACIT', 'MANTA ASFALTICA', 'SIKA'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Alvenaria e Estrutural', micro: 'Madeiras e Compensados', termos: ['MADEIRA', 'COMPENSADO', 'MDF', 'SARRAFO', 'RIPA', 'FORRO'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Vidraçaria e Esquadrias', micro: 'Vidros e Espelhos', termos: ['VIDRO', 'ESPELHO', 'PELICULA'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Vidraçaria e Esquadrias', micro: 'Perfis e Guarnições de Alumínio', termos: ['ALUMINIO', 'PERFIL', 'GUARNICAO', 'ESCOVA VEDACAO', 'BORRACHA VEDACAO'] },
+        { macro: 'Construção Civil e Manutenção Predial', categoria: 'Vidraçaria e Esquadrias', micro: 'Silicones e Vedantes', termos: ['SILICONE', 'SELANTE', 'ESPUMA EXPANSIVA', 'PU '] },
+
+        // Material Elétrico e Iluminação
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Instalação Elétrica e Proteção', micro: 'Tomadas e Conectores', termos: ['TOMADA', 'PLUGUE', 'PLUG', 'CONECTOR', 'BENJAMIM', 'ADAPTADOR TOMADA', 'EXTENSAO'] },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Instalação Elétrica e Proteção', micro: 'Interruptores e Placas', termos: ['INTERRUPTOR', 'ESPELHO TOMADA', 'PLACA CEGA', 'PULSADOR', 'CAMPAINHA'] },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Instalação Elétrica e Proteção', micro: 'Disjuntores e Fusíveis', termos: ['DISJUNTOR', 'FUSIVEL', 'DR ', 'DPS ', 'CONTATOR', 'RELE'] },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Instalação Elétrico e Proteção', micro: 'Quadros de Distribuição', termos: ['QUADRO DE DISTRIBUICAO', 'QUADRO ELETRICO', 'CAIXA DE PASSAGEM', 'BARRAMENTO'] },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Cabos, Fios e Conduítes', micro: 'Fios e Cabos Flexíveis', termos: ['FIO ', 'CABO FLEXIVEL', 'CABO ELETRICO', 'CABO PP', 'CABO COAXIAL'] },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Cabos, Fios e Conduítes', micro: 'Eletrodutos e Canaletas', termos: ['ELETRODUTO', 'CONDUITE', 'CANALETA', 'ELETROCALHA', 'ABRACADEIRA'] },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Cabos, Fios e Conduítes', micro: 'Fitas Isolantes e Terminais', termos: ['FITA ISOLANTE', 'FITA ALTA FUSAO', 'TERMINAL', 'LUVA ISOLANTE'] },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Iluminação', micro: 'Lâmpadas LED', termos: ['LAMPADA', 'LED', 'TUBULAR', 'BULBO', 'DICROICA'] },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Iluminação', micro: 'Luminárias e Refletores', termos: ['LUMINARIA', 'REFLETOR', 'PLAFON', 'PAINEL LED', 'SPOT'] },
+        { macro: 'Material Elétrico e Iluminação', categoria: 'Iluminação', micro: 'Reatores e Sensores de Presença', termos: ['REATOR', 'SENSOR DE PRESENCA', 'FOTOCELULA', 'SOQUETE', 'BOCAL'] },
+
+        // Material Hidráulico e Instalações Sanitárias
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Tubulações e Conexões', micro: 'Tubos PVC (Água Fria / Esgoto)', termos: ['TUBO PVC', 'CANO PVC', 'TUBO ESGOTO', 'TUBO SOLDAVEL'] },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Tubulações e Conexões', micro: 'Joelhos, Tês e Luvas', termos: ['JOELHO', 'COTOVELO', 'TE ', 'LUVA PVC', 'BUCHA REDUCAO', 'CAP ', 'FLANGE', 'UNIAO'] },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Tubulações e Conexões', micro: 'Adesivos e Veda-Rosca', termos: ['ADESIVO PVC', 'COLA PVC', 'VEDA ROSCA', 'FITA TEFLON', 'ANEL VEDACAO'] },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Registros, Torneiras e Válvulas', micro: 'Torneiras e Misturadores', termos: ['TORNEIRA', 'MISTURADOR', 'AREJADOR', 'BICA'] },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Registros, Torneiras e Válvulas', micro: 'Registros de Gaveta e Pressão', termos: ['REGISTRO', 'ACABAMENTO REGISTRO', 'REPARO REGISTRO'] },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Registros, Torneiras e Válvulas', micro: 'Válvulas de Descarga e Boias', termos: ['VALVULA', 'DESCARGA', 'BOIA', 'CAIXA ACOPLADA', 'REPARO HYDRA'] },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Louças e Metais Sanitários', micro: 'Sifões e Engates Flexíveis', termos: ['SIFAO', 'ENGATE', 'RABICHO', 'TUBO DE LIGACAO'] },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Louças e Metais Sanitários', micro: 'Assentos Sanitários', termos: ['ASSENTO SANITARIO', 'VASO SANITARIO', 'BACIA SANITARIA', 'MICTORIO', 'LAVATORIO', 'PIA '] },
+        { macro: 'Material Hidráulico e Instalações Sanitárias', categoria: 'Louças e Metais Sanitários', micro: 'Ralos e Grelhas', termos: ['RALO', 'GRELHA', 'CAIXA SIFONADA'] },
+
+        // Administrativo
+        { macro: 'Administrativo', categoria: 'Papelaria e Expediente', micro: 'Papéis e Envelopes', termos: ['PAPEL A4', 'PAPEL OFICIO', 'RESMA', 'ENVELOPE', 'BLOCO DE NOTAS', 'POST-IT', 'CADERNO', 'ETIQUETA'] },
+        { macro: 'Administrativo', categoria: 'Papelaria e Expediente', micro: 'Canetas, Lápis e Marcadores', termos: ['CANETA', 'LAPIS', 'MARCADOR', 'MARCA TEXTO', 'PINCEL ATOMICO', 'BORRACHA', 'APONTADOR', 'CORRETIVO'] },
+        { macro: 'Administrativo', categoria: 'Papelaria e Expediente', micro: 'Pastas, Grampos e Clipes', termos: ['PASTA', 'GRAMPO', 'GRAMPEADOR', 'CLIPS', 'CLIPE', 'PERFURADOR', 'EXTRATOR', 'PRANCHETA', 'CAIXA ARQUIVO'] },
+        { macro: 'Administrativo', categoria: 'Papelaria e Expediente', micro: 'Fitas Adesivas e Colas', termos: ['FITA ADESIVA', 'DUREX', 'FITA CREPE', 'COLA ', 'TESOURA', 'ESTILETE', 'BARBANTE'] },
+        { macro: 'Administrativo', categoria: 'Informática e Periféricos', micro: 'Cabos e Adaptadores', termos: ['CABO HDMI', 'CABO USB', 'CABO DE REDE', 'PATCH CORD', 'RJ45', 'VGA', 'DISPLAYPORT', 'CABO DE FORCA'] },
+        { macro: 'Administrativo', categoria: 'Informática e Periféricos', micro: 'Mouses, Teclados e Pilhas', termos: ['MOUSE', 'TECLADO', 'PILHA', 'BATERIA', 'NOBREAK', 'ESTABILIZADOR', 'PENDRIVE', 'HD '] },
+        { macro: 'Administrativo', categoria: 'Informática e Periféricos', micro: 'Toners e Cartuchos', termos: ['TONER', 'CARTUCHO', 'CILINDRO IMPRESSORA', 'FITA IMPRESSORA'] },
+
+        // Limpeza, Higiene e Descartáveis
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Higiene Pessoal', micro: 'Sabonete líquido', termos: ['SABONETE', 'DISPENSER SABONETE'] },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Higiene Pessoal', micro: 'Papel Higiênico e Papel Toalha', termos: ['PAPEL HIGIENICO', 'PAPEL TOALHA', 'TOALHA DE PAPEL', 'LENCOL HOSPITALAR'] },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Higiene Pessoal', micro: 'Álcool em Gel', termos: ['ALCOOL GEL', 'ALCOOL EM GEL', 'ALCOOL 70', 'ALCOOL LIQUIDO'] },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Limpeza Pesada e Conservação', micro: 'Desinfetantes e Detergentes', termos: ['DESINFETANTE', 'DETERGENTE', 'LIMPADOR', 'MULTI-USO', 'MULTIUSO', 'SABAO', 'CERA ', 'POLIDOR', 'SAPOLIO'] },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Limpeza Pesada e Conservação', micro: 'Água Sanitária e Cloro', termos: ['AGUA SANITARIA', 'CLORO', 'HIPOCLORITO'] },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Limpeza Pesada e Conservação', micro: 'Vassouras, Rodos e Panos', termos: ['VASSOURA', 'RODO', 'PANO DE CHAO', 'FLANELA', 'ESPONJA', 'MOP', 'PA DE LIXO', 'BALDE', 'LUVA LIMPEZA'] },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Descartáveis e Copa', micro: 'Copos e Guardanapos', termos: ['COPO DESCARTAVEL', 'GUARDANAPO', 'MEXEDOR', 'GARRAFA TERMICA'] },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Descartáveis e Copa', micro: 'Sacos para Lixo', termos: ['SACO PARA LIXO', 'SACO DE LIXO', 'SACO LIXO', 'LIXEIRA'] },
+        { macro: 'Limpeza, Higiene e Descartáveis', categoria: 'Descartáveis e Copa', micro: 'Café, Açúcar e Filtros', termos: ['CAFE', 'ACUCAR', 'ADOCANTE', 'FILTRO DE PAPEL', 'COADOR', 'CHA '] }
+    ];
+
+    let sugestoesAutoClassif = [];
+
+    function sugerirClassificacaoAutomaticaItem(produto, macroAtual) {
+        const texto = normalizarTextoBusca(produto || '').toUpperCase();
+        if (!texto) return null;
+
+        for (const regra of REGRAS_AUTO_CLASSIFICACAO) {
+            if (regra.termos.some(t => texto.includes(normalizarTextoBusca(t).toUpperCase()))) {
+                return { macro: regra.macro, categoria: regra.categoria, micro: regra.micro };
+            }
+        }
+        return null;
+    }
+
+    function abrirPreviewAutoClassificacao() {
+        if (!usuarioLogado) return;
+        sugestoesAutoClassif = [];
+
+        (todosItens || []).forEach(it => {
+            const mAtual = (it.macro_categoria || it.MACRO_CATEGORIA || 'Geral').trim();
+            const cAtual = (it.categoria || it.CATEGORIA || 'Geral').trim();
+            const miAtual = (it.micro_categoria || it.MICRO_CATEGORIA || 'Geral').trim();
+
+            const ehPendente = normalizarTextoBusca(mAtual) === 'geral'
+                || normalizarTextoBusca(cAtual) === 'a definir'
+                || normalizarTextoBusca(miAtual) === 'a definir'
+                || normalizarTextoBusca(mAtual) === 'limpeza e conservacao';
+
+            if (!ehPendente) return;
+
+            const prod = it.PRODUTO || it.produto || '';
+            const sugestao = sugerirClassificacaoAutomaticaItem(prod, mAtual);
+            if (sugestao && (sugestao.macro !== mAtual || sugestao.categoria !== cAtual || sugestao.micro !== miAtual)) {
+                sugestoesAutoClassif.push({
+                    id: it.id,
+                    produto: prod,
+                    atual: `${mAtual} > ${cAtual} > ${miAtual}`,
+                    nova: sugestao,
+                    selecionado: true
+                });
+            }
+        });
+
+        const resumo = document.getElementById('resumoAutoClassificacao');
+        const tbody = document.getElementById('tabelaCorpoAutoClassif');
+        const btnAplicar = document.getElementById('btnAplicarAutoClassif');
+        const statusEl = document.getElementById('statusAutoClassif');
+        if (statusEl) { statusEl.style.display = 'none'; statusEl.innerText = ''; }
+
+        if (sugestoesAutoClassif.length === 0) {
+            if (resumo) resumo.innerText = 'Nenhum item pendente em "Geral" ou "A Definir" foi identificado automaticamente pelos termos cadastrados.';
+            if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--muted);">Nenhuma sugestão pendente encontrada.</td></tr>`;
+            if (btnAplicar) btnAplicar.disabled = true;
+        } else {
+            if (resumo) resumo.innerText = `Foram encontrados ${sugestoesAutoClassif.length} itens em "Geral" ou "A Definir" prontos para mover para as categorias corretas:`;
+            if (btnAplicar) btnAplicar.disabled = false;
+            if (tbody) {
+                tbody.innerHTML = sugestoesAutoClassif.map((s, idx) => `
+                    <tr>
+                        <td><input type="checkbox" class="chk-auto-classif" data-idx="${idx}" checked onchange="sugestoesAutoClassif[${idx}].selecionado = this.checked"></td>
+                        <td style="font-size:0.82rem;"><b>${s.produto}</b></td>
+                        <td style="font-size:0.78rem; color:var(--muted);">${s.atual}</td>
+                        <td style="font-size:0.8rem; color:var(--primary); font-weight:600;">${s.nova.macro} &gt; ${s.nova.categoria} &gt; ${s.nova.micro}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        document.getElementById('modalAutoClassificarPendentes').classList.add('active');
+    }
+
+    function fecharModalAutoClassificacao() {
+        document.getElementById('modalAutoClassificarPendentes').classList.remove('active');
+    }
+
+    function alternarTodosAutoClassif(marcado) {
+        sugestoesAutoClassif.forEach(s => { s.selecionado = marcado; });
+        document.querySelectorAll('.chk-auto-classif').forEach(chk => { chk.checked = marcado; });
+    }
+
+    async function aplicarAutoClassificacaoSupabase() {
+        if (!usuarioLogado) return;
+        const selecionados = sugestoesAutoClassif.filter(s => s.selecionado);
+        if (selecionados.length === 0) return;
+
+        const btn = document.getElementById('btnAplicarAutoClassif');
+        const statusEl = document.getElementById('statusAutoClassif');
+        if (btn) btn.disabled = true;
+        if (statusEl) {
+            statusEl.style.display = 'block';
+            statusEl.innerText = `Atualizando 0 de ${selecionados.length} itens no Supabase...`;
+        }
+
+        let atualizados = 0;
+        for (const s of selecionados) {
+            const { error } = await supabaseClient.from('bens').update({
+                macro_categoria: s.nova.macro,
+                categoria: s.nova.categoria,
+                micro_categoria: s.nova.micro
+            }).eq('id', s.id);
+
+            if (!error) {
+                const it = todosItens.find(x => String(x.id) === String(s.id));
+                if (it) {
+                    it.macro_categoria = s.nova.macro;
+                    it.categoria = s.nova.categoria;
+                    it.micro_categoria = s.nova.micro;
+                }
+                atualizados++;
+                if (statusEl) {
+                    statusEl.innerText = `Atualizando ${atualizados} de ${selecionados.length} itens no Supabase...`;
+                }
+            }
+        }
+
+        sincronizarEnumsComItensExistentes(true);
+        limparFormCategoriaCfg();
+        renderizarTabelaCategoriasConfig();
+        atualizarSidebarMacroCategorias();
+        filtrarItens();
+        renderizarTabelaEstoque();
+
+        if (statusEl) {
+            statusEl.innerText = `✅ ${atualizados} itens classificados e salvos no Supabase!`;
+        }
+        if (btn) btn.disabled = false;
     }
 
     function mostrarErroUnidadeCfg(msg) {
